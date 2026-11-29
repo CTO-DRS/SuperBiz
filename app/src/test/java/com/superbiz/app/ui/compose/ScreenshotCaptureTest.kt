@@ -103,4 +103,24 @@ class ScreenshotCaptureTest {
             shot("invoice-editor")
         }.onFailure { log("FAIL invoiceEditor: $it") }
     }
+
+    @Test
+    fun darkRoleTemplates() {
+        runCatching {
+            compose.mainClock.autoAdvance = false
+            compose.setContent { SuperBizTheme("dark") { RolePermissionsScreen(onBack = {}) } }
+            shot("dark-role-permissions")
+        }.onFailure { log("FAIL darkRoleTemplates: $it") }
+    }
+
+    @Test
+    fun darkInvoiceEditor() {
+        runCatching {
+            val vm = InvoicesVM(app)
+            vm.editorItems.value = listOf(InvoicesVM.EditorItem(null, "صنف تجريبي", "2", "150"))
+            compose.mainClock.autoAdvance = false
+            compose.setContent { SuperBizTheme("dark") { InvoiceEditor(vm, AppVM(app)) } }
+            shot("dark-invoice-editor")
+        }.onFailure { log("FAIL darkInvoiceEditor: $it") }
+    }
 }
