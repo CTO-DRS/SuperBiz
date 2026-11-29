@@ -55,6 +55,7 @@ object SettingsCodec {
         "taxRate" to Spec('n', min = 0.0, max = 100.0),
         // مظهر
         "fontScale" to Spec('n', min = 0.85, max = 1.30),
+        "accentPalette" to Spec('s', allowed = setOf("violet", "ocean", "emerald", "rose", "amber", "slate")),
         "dynamicColors" to Spec('b'),
         "mirrorChartsRtl" to Spec('b'),
         // سلوك

@@ -1660,6 +1660,14 @@
     <string name="set_section_about">About</string>
     <string name="set_row_dynamic_colors">Dynamic Colors (Material You)</string>
     <string name="set_row_dynamic_colors_hint">Tint system elements with your wallpaper colors — Android 12+, affects dialogs and switches</string>
+    <string name="set_row_accent">Accent color</string>
+    <string name="set_row_accent_hint">Colors for buttons and active items; adapts to light and dark</string>
+    <string name="palette_violet">Violet</string>
+    <string name="palette_ocean">Ocean</string>
+    <string name="palette_emerald">Emerald</string>
+    <string name="palette_rose">Rose</string>
+    <string name="palette_amber">Amber</string>
+    <string name="palette_slate">Slate</string>
     <string name="set_row_mirror_charts">Mirror Charts in Arabic</string>
     <string name="set_row_mirror_charts_hint">Draws the timeline right-to-left to match reading direction</string>
     <string name="set_row_font_scale">Font Size</string>

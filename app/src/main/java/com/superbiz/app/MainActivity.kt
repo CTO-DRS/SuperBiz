@@ -156,7 +156,8 @@ class MainActivity : AppCompatActivity() {
             SuperBizTheme(
                 themeMode = settings.theme,
                 // ألوان النظام الديناميكية — إعداد حقيقي
-                dynamicColors = settings.dynamicColors
+                dynamicColors = settings.dynamicColors,
+                accentPalette = settings.accentPalette
             ) {
                 // تكبير الخط من مركز الإعدادات — يُطبّق على كل التطبيق عبر Density
                 val dens = androidx.compose.ui.platform.LocalDensity.current

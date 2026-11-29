@@ -1572,6 +1572,14 @@
     <string name="set_section_about">À propos</string>
     <string name="set_row_dynamic_colors">Couleurs dynamiques (Material You)</string>
     <string name="set_row_dynamic_colors_hint">Teinte les éléments système avec les couleurs de votre fond d\'écran — Android 12+, affecte les dialogues et les interrupteurs</string>
+    <string name="set_row_accent">Couleur d\'accent</string>
+    <string name="set_row_accent_hint">Couleurs des boutons et éléments actifs ; s\'adapte aux modes clair et sombre</string>
+    <string name="palette_violet">Violet</string>
+    <string name="palette_ocean">Océan</string>
+    <string name="palette_emerald">Émeraude</string>
+    <string name="palette_rose">Rose</string>
+    <string name="palette_amber">Ambre</string>
+    <string name="palette_slate">Ardoise</string>
     <string name="set_row_mirror_charts">Miroir des graphiques en arabe</string>
     <string name="set_row_mirror_charts_hint">Dessine la chronologie de droite à gauche pour correspondre au sens de lecture</string>
     <string name="set_row_font_scale">Taille de police</string>

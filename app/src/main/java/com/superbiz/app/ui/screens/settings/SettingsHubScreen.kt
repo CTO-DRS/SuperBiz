@@ -1,6 +1,10 @@
 package com.superbiz.app.ui.screens.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -378,6 +382,7 @@ private fun GlassSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
 private fun AppearanceSection(s: com.superbiz.app.data.repo.Settings, vm: SettingsVM) {
     val g = glassColors()
     // [P6-M51 إصلاح] توطين صفوف قسم المظهر
+    AccentPaletteRow(s.accentPalette) { vm.setAccentPalette(it) }
     SettingRow(
         stringResource(R.string.set_row_dynamic_colors),
         stringResource(R.string.set_row_dynamic_colors_hint)
@@ -1975,6 +1980,45 @@ private fun TemplateCard() {
                             style = if (isSel) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AccentPaletteRow(selected: String, onPick: (String) -> Unit) {
+    val g = glassColors()
+    val dark = !g.isLight
+    val labels = mapOf(
+        "violet" to R.string.palette_violet, "ocean" to R.string.palette_ocean,
+        "emerald" to R.string.palette_emerald, "rose" to R.string.palette_rose,
+        "amber" to R.string.palette_amber, "slate" to R.string.palette_slate
+    )
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(stringResource(R.string.set_row_accent), color = g.textPrimary, style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.set_row_accent_hint), color = g.textSecondary, style = MaterialTheme.typography.bodySmall)
+        androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+        ) {
+            for (key in com.superbiz.app.ui.theme.ACCENT_PALETTES) {
+                val c = com.superbiz.app.ui.theme.glassFor(dark, key).accent
+                val name = stringResource(labels.getValue(key))
+                val active = key == selected
+                androidx.compose.foundation.layout.Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(c)
+                        .border(if (active) 3.dp else 1.dp, if (active) g.textPrimary else g.border, androidx.compose.foundation.shape.CircleShape)
+                        .clickable { onPick(key) }
+                        .semantics { contentDescription = name; this.selected = active },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (active) Text("✓", color = Color.White, style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
