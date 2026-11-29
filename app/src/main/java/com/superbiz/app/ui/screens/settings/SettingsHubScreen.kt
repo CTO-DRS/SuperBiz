@@ -464,6 +464,7 @@ private fun BehaviorSection(s: com.superbiz.app.data.repo.Settings, vm: Settings
     ) {
         GlassSwitch(s.hapticsEnabled) { vm.setHapticsEnabled(it) }
     }
+    PdfDiagRow()
     SettingRow(
         stringResource(R.string.set_row_confirm_destructive),
         stringResource(R.string.set_row_confirm_destructive_hint)
@@ -2022,5 +2023,32 @@ private fun AccentPaletteRow(selected: String, onPick: (String) -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun PdfDiagRow() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val err = remember { com.superbiz.app.pdf.PdfDiag.last(ctx) } ?: return
+    val g = glassColors()
+    SettingRow(
+        stringResource(R.string.diag_pdf_title),
+        stringResource(R.string.diag_pdf_hint)
+    ) {
+        Text(
+            stringResource(R.string.diag_copy),
+            color = Color.White,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(g.accentDeep)
+                .clickable {
+                    val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("pdf-error", err))
+                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.diag_copied), android.widget.Toast.LENGTH_SHORT).show()
+                }
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        )
     }
 }

@@ -1668,6 +1668,10 @@
     <string name="palette_rose">Rose</string>
     <string name="palette_amber">Amber</string>
     <string name="palette_slate">Slate</string>
+    <string name="diag_pdf_title">Last PDF error</string>
+    <string name="diag_pdf_hint">Stored on your device only. Copy it and send it to the developer to get it fixed</string>
+    <string name="diag_copy">Copy</string>
+    <string name="diag_copied">Copied</string>
     <string name="set_row_mirror_charts">Mirror Charts in Arabic</string>
     <string name="set_row_mirror_charts_hint">Draws the timeline right-to-left to match reading direction</string>
     <string name="set_row_font_scale">Font Size</string>

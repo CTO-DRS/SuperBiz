@@ -1668,6 +1668,10 @@
     <string name="palette_rose">وردي</string>
     <string name="palette_amber">كهرماني</string>
     <string name="palette_slate">رمادي</string>
+    <string name="diag_pdf_title">آخر خطأ في إنشاء PDF</string>
+    <string name="diag_pdf_hint">محفوظ على جهازك فقط. انسخه وأرسله للمطور ليُصلح المشكلة</string>
+    <string name="diag_copy">نسخ</string>
+    <string name="diag_copied">تم النسخ</string>
     <string name="set_row_mirror_charts">عكس الرسوم البيانية في العربي</string>
     <string name="set_row_mirror_charts_hint">يرسم خط الزمن من اليمين لليسار ليتوافق مع اتجاه القراءة</string>
     <string name="set_row_font_scale">تكبير الخط</string>

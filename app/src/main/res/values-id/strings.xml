@@ -1581,6 +1581,10 @@
     <string name="palette_rose">Mawar</string>
     <string name="palette_amber">Amber</string>
     <string name="palette_slate">Batu tulis</string>
+    <string name="diag_pdf_title">Kesalahan PDF terakhir</string>
+    <string name="diag_pdf_hint">Hanya disimpan di perangkat Anda. Salin dan kirim ke pengembang agar diperbaiki</string>
+    <string name="diag_copy">Salin</string>
+    <string name="diag_copied">Tersalin</string>
     <string name="set_row_mirror_charts">Cerminan Grafis untuk Bahasa Arab</string>
     <string name="set_row_mirror_charts_hint">Menggambar garis waktu dari kanan ke kiri untuk sesuai dengan arah baca</string>
     <string name="set_row_font_scale">Skala Font</string>

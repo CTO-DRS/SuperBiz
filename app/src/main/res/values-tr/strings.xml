@@ -1581,6 +1581,10 @@
     <string name="palette_rose">Gül</string>
     <string name="palette_amber">Kehribar</string>
     <string name="palette_slate">Arduvaz</string>
+    <string name="diag_pdf_title">Son PDF hatası</string>
+    <string name="diag_pdf_hint">Yalnızca cihazınızda saklanır. Kopyalayıp geliştiriciye gönderin</string>
+    <string name="diag_copy">Kopyala</string>
+    <string name="diag_copied">Kopyalandı</string>
     <string name="set_row_mirror_charts">Grafikleri Arapça\'da Yansıt</string>
     <string name="set_row_mirror_charts_hint">Okuma yönüyle uyumlu olması için zaman çizelgesini sağdan sola çizer</string>
     <string name="set_row_font_scale">Yazı Tipi Ölçeğini Büyüt</string>
