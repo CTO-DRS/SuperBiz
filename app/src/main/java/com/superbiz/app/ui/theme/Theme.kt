@@ -82,7 +82,7 @@ internal val LightGlass = GlassColors(
     surfaceStrong = Color(0xFFFFFFFF),
     border = Color(0x1A1E2A4A),
     textPrimary = Color(0xFF101733),
-    textSecondary = Color(0xFF64708F),
+    textSecondary = Color(0xFF5A6684),
     accent = Color(0xFF7C3AED),
     accent2 = Color(0xFF0891B2),
     heroBrush = Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF7C3AED), Color(0xFF0EA5E9))),
@@ -158,7 +158,7 @@ fun SuperBizTheme(
         primary = colors.accent, secondary = colors.accent2, tertiary = GreenDeep,
         background = Color(0xFFF2F4FB), surface = Color.White,
         surfaceVariant = Color(0xFFEEF0FA), onBackground = Color(0xFF101733),
-        onSurface = Color(0xFF101733), onSurfaceVariant = Color(0xFF64708F),
+        onSurface = Color(0xFF101733), onSurfaceVariant = Color(0xFF5A6684),
         error = RedDeep, outline = Color(0x33101733)
     )
     // لون المحتوى الافتراضي: Text بلا لون صريح كان يرسم أسود على الخلفية الداكنة (خارج Surface) فيصير غير مقروء
