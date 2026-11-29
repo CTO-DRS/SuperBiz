@@ -7,6 +7,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.superbiz.app.AppGraph
 import com.superbiz.app.ui.screens.InvoiceEditor
 import com.superbiz.app.ui.screens.RolePermissionsScreen
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import com.superbiz.app.ui.theme.SuperBizTheme
 import com.superbiz.app.vm.AppVM
 import com.superbiz.app.vm.InvoicesVM
@@ -88,7 +90,7 @@ class ScreenshotCaptureTest {
     fun roleTemplates() {
         runCatching {
             compose.mainClock.autoAdvance = false
-            compose.setContent { SuperBizTheme("light") { RolePermissionsScreen(onBack = {}) } }
+            compose.setContent { SuperBizTheme("light") { Backdrop { RolePermissionsScreen(onBack = {}) } } }
             shot("role-permissions")
         }.onFailure { log("FAIL roleTemplates: $it") }
     }
@@ -99,7 +101,7 @@ class ScreenshotCaptureTest {
             val vm = InvoicesVM(app)
             vm.editorItems.value = listOf(InvoicesVM.EditorItem(null, "صنف تجريبي", "2", "150"))
             compose.mainClock.autoAdvance = false
-            compose.setContent { SuperBizTheme("light") { InvoiceEditor(vm, AppVM(app)) } }
+            compose.setContent { SuperBizTheme("light") { Backdrop { InvoiceEditor(vm, AppVM(app)) } } }
             shot("invoice-editor")
         }.onFailure { log("FAIL invoiceEditor: $it") }
     }
@@ -108,7 +110,7 @@ class ScreenshotCaptureTest {
     fun darkRoleTemplates() {
         runCatching {
             compose.mainClock.autoAdvance = false
-            compose.setContent { SuperBizTheme("dark") { RolePermissionsScreen(onBack = {}) } }
+            compose.setContent { SuperBizTheme("dark") { Backdrop { RolePermissionsScreen(onBack = {}) } } }
             shot("dark-role-permissions")
         }.onFailure { log("FAIL darkRoleTemplates: $it") }
     }
@@ -119,7 +121,7 @@ class ScreenshotCaptureTest {
             val vm = InvoicesVM(app)
             vm.editorItems.value = listOf(InvoicesVM.EditorItem(null, "صنف تجريبي", "2", "150"))
             compose.mainClock.autoAdvance = false
-            compose.setContent { SuperBizTheme("dark") { InvoiceEditor(vm, AppVM(app)) } }
+            compose.setContent { SuperBizTheme("dark") { Backdrop { InvoiceEditor(vm, AppVM(app)) } } }
             shot("dark-invoice-editor")
         }.onFailure { log("FAIL darkInvoiceEditor: $it") }
     }
@@ -127,7 +129,7 @@ class ScreenshotCaptureTest {
     private fun themed(pal: String, mode: String) {
         runCatching {
             compose.mainClock.autoAdvance = false
-            compose.setContent { SuperBizTheme(mode, accentPalette = pal) { RolePermissionsScreen(onBack = {}) } }
+            compose.setContent { SuperBizTheme(mode, accentPalette = pal) { Backdrop { RolePermissionsScreen(onBack = {}) } } }
             shot("theme-$pal-$mode")
         }.onFailure { log("FAIL theme $pal $mode: $it") }
     }
@@ -138,4 +140,13 @@ class ScreenshotCaptureTest {
     @Test fun themeAmberLight() = themed("amber", "light")
     @Test fun themeSlateDark() = themed("slate", "dark")
     @Test fun themeOceanLight() = themed("ocean", "light")
+}
+
+@androidx.compose.runtime.Composable
+private fun Backdrop(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val g = com.superbiz.app.ui.theme.glassColors()
+    androidx.compose.foundation.layout.Box(
+        androidx.compose.ui.Modifier.fillMaxSize()
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(g.bgGradient))
+    ) { content() }
 }
