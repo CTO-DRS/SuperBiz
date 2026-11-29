@@ -126,7 +126,11 @@ fun SuperBizTheme(
         onSurface = Color(0xFF101733), onSurfaceVariant = Color(0xFF64708F),
         error = RedDeep, outline = Color(0x33101733)
     )
-    CompositionLocalProvider(LocalGlass provides colors) {
+    // لون المحتوى الافتراضي: Text بلا لون صريح كان يرسم أسود على الخلفية الداكنة (خارج Surface) فيصير غير مقروء
+    CompositionLocalProvider(
+        LocalGlass provides colors,
+        androidx.compose.material3.LocalContentColor provides colors.textPrimary
+    ) {
         MaterialTheme(
             colorScheme = m3,
             typography = BizTypography,

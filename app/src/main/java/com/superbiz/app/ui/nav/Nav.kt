@@ -728,7 +728,7 @@ private fun FloatingDock(
     modifier: Modifier = Modifier
 ) {
     val g = glassColors()
-    GlassCard(corner = 26.dp, modifier = modifier) {
+    GlassCard(corner = 26.dp, solid = true, modifier = modifier) {
         Row(
             Modifier
                 .fillMaxWidth()

@@ -150,9 +150,10 @@ fun ReportsScreen(appVM: AppVM, nav: NavHostController) {
             }
             com.superbiz.app.pdf.DocPdf.share(activity, file, activity.getString(R.string.report_pdf))
         } catch (e: Exception) {
+            com.superbiz.app.pdf.PdfDiag.record(activity, e)
             android.widget.Toast.makeText(
-                activity, activity.getString(R.string.pdf_error),
-                android.widget.Toast.LENGTH_SHORT
+                activity, activity.getString(R.string.pdf_error) + " (" + com.superbiz.app.pdf.PdfDiag.brief(e) + ")",
+                android.widget.Toast.LENGTH_LONG
             ).show()
         }
     }
@@ -201,9 +202,10 @@ fun ReportsScreen(appVM: AppVM, nav: NavHostController) {
             }
             readyA4 = ready
         } catch (e: Exception) {
+            com.superbiz.app.pdf.PdfDiag.record(activity, e)
             android.widget.Toast.makeText(
-                activity, activity.getString(R.string.pdf_error),
-                android.widget.Toast.LENGTH_SHORT
+                activity, activity.getString(R.string.pdf_error) + " (" + com.superbiz.app.pdf.PdfDiag.brief(e) + ")",
+                android.widget.Toast.LENGTH_LONG
             ).show()
         }
     }
