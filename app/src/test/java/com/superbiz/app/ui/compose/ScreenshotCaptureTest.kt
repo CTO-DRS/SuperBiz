@@ -123,4 +123,15 @@ class ScreenshotCaptureTest {
             shot("dark-invoice-editor")
         }.onFailure { log("FAIL darkInvoiceEditor: $it") }
     }
+
+    @Test
+    fun paletteThemes() {
+        for ((pal, mode) in listOf("ocean" to "dark", "emerald" to "light", "rose" to "dark", "amber" to "light", "slate" to "dark", "ocean" to "light")) {
+            runCatching {
+                compose.mainClock.autoAdvance = false
+                compose.setContent { SuperBizTheme(mode, accentPalette = pal) { RolePermissionsScreen(onBack = {}) } }
+                shot("theme-$pal-$mode")
+            }.onFailure { log("FAIL theme $pal $mode: $it") }
+        }
+    }
 }
