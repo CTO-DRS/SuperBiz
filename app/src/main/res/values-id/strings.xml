@@ -1573,6 +1573,14 @@
     <string name="set_section_about">Tentang</string>
     <string name="set_row_dynamic_colors">Warna Dinamis (Material You)</string>
     <string name="set_row_dynamic_colors_hint">Mewarnai elemen sistem dengan warna latar belakang perangkat Anda — Android 12+ dan memengaruhi dialog serta tombol</string>
+    <string name="set_row_accent">Warna aksen</string>
+    <string name="set_row_accent_hint">Warna tombol dan item aktif; menyesuaikan mode terang dan gelap</string>
+    <string name="palette_violet">Ungu</string>
+    <string name="palette_ocean">Samudra</string>
+    <string name="palette_emerald">Zamrud</string>
+    <string name="palette_rose">Mawar</string>
+    <string name="palette_amber">Amber</string>
+    <string name="palette_slate">Batu tulis</string>
     <string name="set_row_mirror_charts">Cerminan Grafis untuk Bahasa Arab</string>
     <string name="set_row_mirror_charts_hint">Menggambar garis waktu dari kanan ke kiri untuk sesuai dengan arah baca</string>
     <string name="set_row_font_scale">Skala Font</string>

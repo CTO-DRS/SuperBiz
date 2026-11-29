@@ -1573,6 +1573,14 @@
     <string name="set_section_about">بارے میں</string>
     <string name="set_row_dynamic_colors">ڈائنامک رنگ (مٹیریل یو)</string>
     <string name="set_row_dynamic_colors_hint">سیسٹم کے اجزاء کو آپ کے ڈیوائس کے پیچھے کے رنگوں سے رنگا جاتا ہے — اینڈرائیڈ 12+ پر اثر انداز ہوتا ہے اور ڈائلاگوں اور بٹنز کو متاثر کرتا ہے</string>
+    <string name="set_row_accent">نمایاں رنگ</string>
+    <string name="set_row_accent_hint">بٹنوں اور فعال اشیاء کے رنگ؛ روشن اور تاریک موڈ کے مطابق</string>
+    <string name="palette_violet">جامنی</string>
+    <string name="palette_ocean">سمندری</string>
+    <string name="palette_emerald">زمردی</string>
+    <string name="palette_rose">گلابی</string>
+    <string name="palette_amber">عنبر</string>
+    <string name="palette_slate">سلیٹی</string>
     <string name="set_row_mirror_charts">عربی میں چارٹوں کو الٹیں</string>
     <string name="set_row_mirror_charts_hint">لائن چارٹ کو دائیں سے بائیں بناتا ہے تاکہ پڑھنے کی سمت سے میل کھا</string>
     <string name="set_row_font_scale">فونٹ سائز بڑھائیں</string>

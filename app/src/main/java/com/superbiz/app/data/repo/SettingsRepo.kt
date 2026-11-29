@@ -70,6 +70,7 @@ data class Settings(
     val flagSecure: Boolean = true,          // خصوصية: منع لقطات الشاشة
     val lockTimeoutMin: Int = 0,             // خصوصية: مهلة إعادة القفل عند الخلفية (0 = فوري)
     val fontScale: Float = 1.0f,             // مظهر: تكبير الخط (0.85..1.30)
+    val accentPalette: String = "violet",   // مظهر: لوحة لون التمييز
     val dynamicColors: Boolean = false,      // مظهر: ألوان النظام الديناميكية (Android 12+)
     val mirrorChartsRtl: Boolean = true,     // مظهر: عكس الرسوم البيانية في العربي
     val animationsEnabled: Boolean = true,   // أداء: تفعيل الحركات والتمرير الباطني
@@ -153,6 +154,7 @@ class SettingsRepo(private val context: Context) {
         val lockTimeoutMin = intPreferencesKey("lock_timeout_min")
         val fontScale = floatPreferencesKey("font_scale")
         val dynamicColors = booleanPreferencesKey("dynamic_colors")
+        val accentPalette = stringPreferencesKey("accent_palette")
         val mirrorChartsRtl = booleanPreferencesKey("mirror_charts_rtl")
         val animations = booleanPreferencesKey("animations_enabled")
         val arabicReceiptMode = intPreferencesKey("arabic_receipt_mode")
@@ -228,6 +230,7 @@ class SettingsRepo(private val context: Context) {
             lockTimeoutMin = p[K.lockTimeoutMin] ?: 0,
             fontScale = p[K.fontScale] ?: 1.0f,
             dynamicColors = p[K.dynamicColors] ?: false,
+            accentPalette = p[K.accentPalette] ?: "violet",
             mirrorChartsRtl = p[K.mirrorChartsRtl] ?: true,
             animationsEnabled = p[K.animations] ?: true,
             arabicReceiptMode = p[K.arabicReceiptMode] ?: 0,
@@ -419,6 +422,7 @@ class SettingsRepo(private val context: Context) {
     suspend fun setFlagSecure(v: Boolean) = context.dataStore.edit { it[K.flagSecure] = v }
     suspend fun setLockTimeoutMin(v: Int) = context.dataStore.edit { it[K.lockTimeoutMin] = v.coerceIn(0, 60) }
     suspend fun setFontScale(v: Float) = context.dataStore.edit { it[K.fontScale] = v.coerceIn(0.85f, 1.30f) }
+    suspend fun setAccentPalette(v: String) = context.dataStore.edit { it[K.accentPalette] = v }
     suspend fun setDynamicColors(v: Boolean) = context.dataStore.edit { it[K.dynamicColors] = v }
     suspend fun setMirrorChartsRtl(v: Boolean) = context.dataStore.edit { it[K.mirrorChartsRtl] = v }
     suspend fun setAnimationsEnabled(v: Boolean) = context.dataStore.edit { it[K.animations] = v }

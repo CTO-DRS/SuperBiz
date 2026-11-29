@@ -1573,6 +1573,14 @@
     <string name="set_section_about">Hakkında</string>
     <string name="set_row_dynamic_colors">Dinamik Renkler (Material You)</string>
     <string name="set_row_dynamic_colors_hint">Sistem elemanlarını cihazınızın arka plan renkleriyle boyar — Android 12+ ve diyalogları/düğmeleri etkiler</string>
+    <string name="set_row_accent">Vurgu rengi</string>
+    <string name="set_row_accent_hint">Düğmeler ve etkin öğeler için renkler; açık ve koyu modla uyumlu</string>
+    <string name="palette_violet">Mor</string>
+    <string name="palette_ocean">Okyanus</string>
+    <string name="palette_emerald">Zümrüt</string>
+    <string name="palette_rose">Gül</string>
+    <string name="palette_amber">Kehribar</string>
+    <string name="palette_slate">Arduvaz</string>
     <string name="set_row_mirror_charts">Grafikleri Arapça\'da Yansıt</string>
     <string name="set_row_mirror_charts_hint">Okuma yönüyle uyumlu olması için zaman çizelgesini sağdan sola çizer</string>
     <string name="set_row_font_scale">Yazı Tipi Ölçeğini Büyüt</string>

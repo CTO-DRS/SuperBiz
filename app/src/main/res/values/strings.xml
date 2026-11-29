@@ -1660,6 +1660,14 @@
     <string name="set_section_about">حول</string>
     <string name="set_row_dynamic_colors">الألوان الديناميكية (Material You)</string>
     <string name="set_row_dynamic_colors_hint">تلوين عناصر النظام بألوان خلفية جهازك — أندرويد 12+ ويؤثر على الحوارات والمفاتيح</string>
+    <string name="set_row_accent">لون التمييز</string>
+    <string name="set_row_accent_hint">اختر لوناً للأزرار والعناصر النشطة؛ يتكيّف مع الوضع الفاتح والداكن</string>
+    <string name="palette_violet">بنفسجي</string>
+    <string name="palette_ocean">محيطي</string>
+    <string name="palette_emerald">زمردي</string>
+    <string name="palette_rose">وردي</string>
+    <string name="palette_amber">كهرماني</string>
+    <string name="palette_slate">رمادي</string>
     <string name="set_row_mirror_charts">عكس الرسوم البيانية في العربي</string>
     <string name="set_row_mirror_charts_hint">يرسم خط الزمن من اليمين لليسار ليتوافق مع اتجاه القراءة</string>
     <string name="set_row_font_scale">تكبير الخط</string>

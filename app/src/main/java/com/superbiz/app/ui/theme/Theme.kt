@@ -51,15 +51,16 @@ data class GlassColors(
     val chipGreen: Color = Color(0x2E10B981),
     val chipRed: Color = Color(0x2EEF4444),
     val chipAmber: Color = Color(0x2EFBBF24),
-    val chipCyan: Color = Color(0x2E22D3EE)
+    val chipCyan: Color = Color(0x2E22D3EE),
+    val accentDeep: Color = VioDeep
 ) {
-    val dockBrush = Brush.horizontalGradient(listOf(VioDeep, Vio))
+    val dockBrush = Brush.horizontalGradient(listOf(accentDeep, accent))
     val heroGlow = Brush.radialGradient(
         listOf(Color(0x55FFFFFF), Color.Transparent)
     )
 }
 
-private val DarkGlass = GlassColors(
+internal val DarkGlass = GlassColors(
     isLight = false,
     bgBase = Color(0xFF0B1026),
     bgGradient = listOf(Color(0xFF0B1026), Color(0xFF070B1A)),
@@ -73,7 +74,7 @@ private val DarkGlass = GlassColors(
     heroBrush = Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF6D28D9), Color(0xFF22D3EE)))
 )
 
-private val LightGlass = GlassColors(
+internal val LightGlass = GlassColors(
     isLight = true,
     bgBase = Color(0xFFF2F4FB),
     bgGradient = listOf(Color(0xFFF6F4FF), Color(0xFFEAF4FD)),
@@ -81,14 +82,47 @@ private val LightGlass = GlassColors(
     surfaceStrong = Color(0xFFFFFFFF),
     border = Color(0x1A1E2A4A),
     textPrimary = Color(0xFF101733),
-    textSecondary = Color(0xFF64708F),
+    textSecondary = Color(0xFF5A6684),
     accent = Color(0xFF7C3AED),
     accent2 = Color(0xFF0891B2),
     heroBrush = Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF7C3AED), Color(0xFF0EA5E9))),
     // عنبري داكن للنصوص على الأسطح الفاتحة — كان 0xFFFBBF24 بتباين ≈1.9:1
     // (غير مقروء لضعاف البصر)؛ 0xFFB45309 يحقق ≈4.6:1 وفق WCAG AA
-    amber = Color(0xFFB45309)
+    amber = Color(0xFFB45309),
+    green = Color(0xFF047857),
+    red = Color(0xFFB91C1C),
+    cyan = Color(0xFF0E7490),
+    pink = Color(0xFFBE185D),
+    blue = Color(0xFF1D4ED8)
 )
+
+/** لوحات ألوان التمييز المتاحة — مفتاح التخزين أولاً. */
+val ACCENT_PALETTES = listOf("violet", "ocean", "emerald", "rose", "amber", "slate")
+
+private data class Pal(val mid: Color, val deep: Color, val second: Color, val secondLight: Color)
+
+private fun pal(key: String): Pal = when (key) {
+    "ocean" -> Pal(Color(0xFF0284C7), Color(0xFF0369A1), Color(0xFF2DD4BF), Color(0xFF0F766E))
+    "emerald" -> Pal(Color(0xFF059669), Color(0xFF047857), Color(0xFF22D3EE), Color(0xFF0E7490))
+    "rose" -> Pal(Color(0xFFE11D48), Color(0xFFBE123C), Color(0xFFF472B6), Color(0xFFA21CAF))
+    "amber" -> Pal(Color(0xFFD97706), Color(0xFFB45309), Color(0xFFFB923C), Color(0xFFC2410C))
+    "slate" -> Pal(Color(0xFF64748B), Color(0xFF475569), Color(0xFF38BDF8), Color(0xFF0369A1))
+    else -> Pal(Vio, VioDeep, Cyan, Color(0xFF0891B2))
+}
+
+/** ألوان Glass للوضع الداكن/الفاتح مع لوحة التمييز المختارة. */
+fun glassFor(dark: Boolean, palette: String): GlassColors {
+    val base = if (dark) DarkGlass else LightGlass
+    if (palette == "violet" || palette !in ACCENT_PALETTES) return base
+    val p = pal(palette)
+    val acc = if (dark) p.mid else p.deep
+    val acc2 = if (dark) p.second else p.secondLight
+    return base.copy(
+        accent = acc, accent2 = acc2, accentDeep = p.deep, vio = acc,
+        heroBrush = Brush.linearGradient(listOf(p.mid, p.deep, acc2)),
+        chipVio = acc.copy(alpha = 0.18f)
+    )
+}
 
 val LocalGlass = staticCompositionLocalOf { DarkGlass }
 
@@ -100,6 +134,7 @@ fun SuperBizTheme(
     themeMode: String,
     // ألوان النظام الديناميكية (Material You) — إعداد حقيقي من مركز الإعدادات
     dynamicColors: Boolean = false,
+    accentPalette: String = "violet",
     content: @Composable () -> Unit
 ) {
     val dark = when (themeMode) {
@@ -107,23 +142,23 @@ fun SuperBizTheme(
         "light" -> false
         else -> isSystemInDarkTheme()
     }
-    val colors = if (dark) DarkGlass else LightGlass
+    val colors = glassFor(dark, accentPalette)
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val useDyn = dynamicColors && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
     val m3 = if (useDyn) {
         if (dark) androidx.compose.material3.dynamicDarkColorScheme(ctx)
         else androidx.compose.material3.dynamicLightColorScheme(ctx)
     } else if (dark) darkColorScheme(
-        primary = Vio, secondary = Cyan, tertiary = Green,
+        primary = colors.accent, secondary = colors.accent2, tertiary = Green,
         background = Color(0xFF0B1026), surface = Color(0xFF121A36),
         surfaceVariant = Color(0xFF1A2342), onBackground = Color(0xFFF3F5FB),
         onSurface = Color(0xFFF3F5FB), onSurfaceVariant = Color(0xFF9AA3C0),
         error = RedDeep, outline = Color(0x33FFFFFF)
     ) else lightColorScheme(
-        primary = Color(0xFF7C3AED), secondary = Color(0xFF0891B2), tertiary = GreenDeep,
+        primary = colors.accent, secondary = colors.accent2, tertiary = GreenDeep,
         background = Color(0xFFF2F4FB), surface = Color.White,
         surfaceVariant = Color(0xFFEEF0FA), onBackground = Color(0xFF101733),
-        onSurface = Color(0xFF101733), onSurfaceVariant = Color(0xFF64708F),
+        onSurface = Color(0xFF101733), onSurfaceVariant = Color(0xFF5A6684),
         error = RedDeep, outline = Color(0x33101733)
     )
     // لون المحتوى الافتراضي: Text بلا لون صريح كان يرسم أسود على الخلفية الداكنة (خارج Surface) فيصير غير مقروء

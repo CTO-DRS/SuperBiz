@@ -2027,6 +2027,7 @@ class SettingsVM(app: Application) : AndroidViewModel(app) {
     fun setFlagSecure(v: Boolean) = launchSafe { g.settings.setFlagSecure(v) }
     fun setLockTimeoutMin(v: Int) = launchSafe { g.settings.setLockTimeoutMin(v) }
     fun setFontScale(v: Float) = launchSafe { g.settings.setFontScale(v) }
+    fun setAccentPalette(v: String) = launchSafe { g.settings.setAccentPalette(v) }
     fun setDynamicColors(v: Boolean) = launchSafe { g.settings.setDynamicColors(v) }
     fun setMirrorChartsRtl(v: Boolean) = launchSafe { g.settings.setMirrorChartsRtl(v) }
     fun setAnimationsEnabled(v: Boolean) = launchSafe { g.settings.setAnimationsEnabled(v) }
@@ -2334,6 +2335,7 @@ class SettingsVM(app: Application) : AndroidViewModel(app) {
             SettingsCodec.Entry("baseCurrency", SettingsCodec.Val.S(s.baseCurrency)),
             SettingsCodec.Entry("taxRate", SettingsCodec.Val.N(s.taxRate)),
             SettingsCodec.Entry("fontScale", SettingsCodec.Val.N(s.fontScale.toDouble())),
+            SettingsCodec.Entry("accentPalette", SettingsCodec.Val.S(s.accentPalette)),
             SettingsCodec.Entry("dynamicColors", SettingsCodec.Val.B(s.dynamicColors)),
             SettingsCodec.Entry("mirrorChartsRtl", SettingsCodec.Val.B(s.mirrorChartsRtl)),
             SettingsCodec.Entry("hapticsEnabled", SettingsCodec.Val.B(s.hapticsEnabled)),
@@ -2441,6 +2443,7 @@ class SettingsVM(app: Application) : AndroidViewModel(app) {
                 // [H5-3 V 3.2.0] الولاية — القائمة المغلقة داخل المُحدّث
                 "taxJurisdiction" -> g.settings.setTaxJurisdiction(sv(e))
                 "fontScale" -> g.settings.setFontScale(nv(e).toFloat())
+                "accentPalette" -> g.settings.setAccentPalette(sv(e))
                 "dynamicColors" -> g.settings.setDynamicColors(bv(e))
                 "mirrorChartsRtl" -> g.settings.setMirrorChartsRtl(bv(e))
                 "hapticsEnabled" -> g.settings.setHapticsEnabled(bv(e))
