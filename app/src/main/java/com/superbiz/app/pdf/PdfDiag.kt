@@ -13,4 +13,9 @@ object PdfDiag {
             File(context.filesDir, "last_pdf_error.txt").writeText(android.util.Log.getStackTraceString(e))
         }
     }
+
+    /** نص آخر خطأ محفوظ أو null */
+    fun last(context: Context): String? = runCatching {
+        File(context.filesDir, "last_pdf_error.txt").takeIf { it.exists() }?.readText()?.take(4000)
+    }.getOrNull()
 }
