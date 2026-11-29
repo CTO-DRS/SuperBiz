@@ -105,7 +105,7 @@ object DocPdf {
         c.drawRect(0f, 0f, PAGE_W.toFloat(), 150f, Paint().apply { shader = grad })
 
         if (avatar != null) runCatching {
-            val av = Bitmap.createScaledBitmap(avatar.copy(Bitmap.Config.ARGB_8888, false), 56, 56, true)
+            val av = Bitmap.createScaledBitmap(avatar.copy(Bitmap.Config.ARGB_8888, false)!!, 56, 56, true)
             val circle = Bitmap.createBitmap(56, 56, Bitmap.Config.ARGB_8888)
             val cc = Canvas(circle)
             val pp = Paint(Paint.ANTI_ALIAS_FLAG)

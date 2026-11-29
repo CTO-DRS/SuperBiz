@@ -87,7 +87,7 @@ object A4Report {
             canvas.drawText(subtitle, xR, 84f, paint(13f, white))
             canvas.drawText(dateLine, xR, 106f, paint(13f, white))
             if (avatar != null) runCatching {
-                val av = Bitmap.createScaledBitmap(avatar.copy(Bitmap.Config.ARGB_8888, false), 56, 56, true)
+                val av = Bitmap.createScaledBitmap(avatar.copy(Bitmap.Config.ARGB_8888, false)!!, 56, 56, true)
                 val circle = Bitmap.createBitmap(56, 56, Bitmap.Config.ARGB_8888)
                 val cc = Canvas(circle)
                 val pp = Paint(Paint.ANTI_ALIAS_FLAG)
