@@ -618,14 +618,14 @@ internal fun CheckoutSheet(vm: PosVM, appVM: AppVM, symbol: String, onDismiss: (
                             }
                             // عمليات بالمؤشر — كان setQty(null) يغيّر كل سطور
                             // البيع الحر دفعة وحدة، وremove(null) زراً ميتاً عليها
-                            IconButton(onClick = { vm.setQtyAt(idx, l.qty - 1) }, modifier = Modifier.size(30.dp)) {
+                            IconButton(onClick = { vm.setQtyAt(idx, l.qty - 1) }, modifier = Modifier.size(48.dp)) {
                                 Icon(Icons.Rounded.Remove, stringResourceCompat(R.string.a11y_qty_decrease), tint = g.textSecondary, modifier = Modifier.size(16.dp))
                             }
                             Text(Money.num(l.qty), color = g.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            IconButton(onClick = { vm.setQtyAt(idx, l.qty + 1) }, modifier = Modifier.size(30.dp)) {
+                            IconButton(onClick = { vm.setQtyAt(idx, l.qty + 1) }, modifier = Modifier.size(48.dp)) {
                                 Icon(Icons.Rounded.Add, stringResourceCompat(R.string.a11y_qty_increase), tint = g.accent, modifier = Modifier.size(16.dp))
                             }
-                            IconButton(onClick = { vm.removeLineAt(idx) }, modifier = Modifier.size(30.dp)) {
+                            IconButton(onClick = { vm.removeLineAt(idx) }, modifier = Modifier.size(48.dp)) {
                                 Icon(Icons.Rounded.DeleteSweep, stringResourceCompat(R.string.a11y_remove_line), tint = RedDeep, modifier = Modifier.size(16.dp))
                             }
                         }

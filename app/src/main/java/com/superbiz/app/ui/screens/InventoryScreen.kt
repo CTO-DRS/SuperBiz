@@ -552,7 +552,7 @@ fun InventoryScreen(appVM: AppVM, nav: NavHostController) {
                                 )
                                 Row {
                                     if (p.barcode.isNotBlank()) {
-                                        IconButton(onClick = { barcodeView = p }, modifier = Modifier.size(30.dp)) {
+                                        IconButton(onClick = { barcodeView = p }, modifier = Modifier.size(48.dp)) {
                                             Icon(Icons.Rounded.QrCode2, stringResourceCompat(R.string.a11y_show_barcode), tint = g.accent2, modifier = Modifier.size(20.dp))
                                         }
                                     }
