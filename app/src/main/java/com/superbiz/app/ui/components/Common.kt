@@ -46,13 +46,14 @@ import java.util.Locale
 fun GlassCard(
     modifier: Modifier = Modifier,
     corner: Dp = 24.dp,
+    solid: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val g = glassColors()
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(corner))
-            .background(g.surface)
+            .background(if (solid) g.surfaceStrong.copy(alpha = 1f) else g.surface)
             .border(1.dp, g.border, RoundedCornerShape(corner))
     ) { content() }
 }
