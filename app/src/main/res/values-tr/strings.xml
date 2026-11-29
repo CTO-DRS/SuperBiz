@@ -418,6 +418,8 @@
     <string name="exp_custom">Diğer Kategori...</string>
     <string name="exp_add_title">Gider Ekle</string>
     <string name="exp_empty">Henüz gider yok — İlk giderinizi kaydedin</string>
+    <string name="exp_search">Giderlerde ara (not veya kategori)</string>
+    <string name="exp_search_none">Eşleşen gider yok</string>
     <string name="goal_title">Bu Ayki Satış Hedefi</string>
     <string name="goal_progress">Tamamlandı</string>
     <string name="goal_label">Aylık Satış Hedefi</string>

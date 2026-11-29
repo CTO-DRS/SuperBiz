@@ -418,6 +418,8 @@
     <string name="exp_custom">Kategori lainnya…</string>
     <string name="exp_add_title">Tambah Pengeluaran</string>
     <string name="exp_empty">Belum ada pengeluaran — catat pengeluaran pertama Anda</string>
+    <string name="exp_search">Cari pengeluaran (catatan atau kategori)</string>
+    <string name="exp_search_none">Tidak ada pengeluaran yang cocok</string>
     <string name="goal_title">Target Penjualan Bulanan</string>
     <string name="goal_progress">Tercapai</string>
     <string name="goal_label">Target Penjualan Bulanan</string>

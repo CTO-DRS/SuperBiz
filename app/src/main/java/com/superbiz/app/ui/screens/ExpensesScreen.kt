@@ -202,8 +202,25 @@ fun ExpensesScreen(appVM: AppVM, nav: NavHostController) {
         if (expenses.isEmpty()) {
             EmptyState(stringResourceCompat(R.string.exp_empty), Icons.Rounded.Receipt)
         } else {
+            var expQuery by remember { mutableStateOf("") }
+            val shownExpenses = remember(expenses, expQuery) {
+                val q = expQuery.trim()
+                if (q.isEmpty()) expenses
+                else expenses.filter { it.note.contains(q, ignoreCase = true) || it.category.contains(q, ignoreCase = true) }
+            }
+            androidx.compose.material3.OutlinedTextField(
+                value = expQuery,
+                onValueChange = { expQuery = it },
+                singleLine = true,
+                label = { Text(stringResourceCompat(R.string.exp_search)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(expenses, key = { it.id }) { e ->
+                if (shownExpenses.isEmpty()) {
+                    item(key = "exp-search-none") { Text(stringResourceCompat(R.string.exp_search_none)) }
+                }
+                items(shownExpenses, key = { it.id }) { e ->
                     ExpenseCard(e, vm, symbol)
                 }
                 // ══ [P23-FIX] بطاقات الذكاء — بعد قائمة المصروفات ══

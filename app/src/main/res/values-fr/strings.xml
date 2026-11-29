@@ -417,6 +417,8 @@
     <string name="exp_custom">Catégorie personnalisée…</string>
     <string name="exp_add_title">Ajouter une dépense</string>
     <string name="exp_empty">Aucune dépense pour le moment — enregistrez la première</string>
+    <string name="exp_search">Rechercher des dépenses (note ou catégorie)</string>
+    <string name="exp_search_none">Aucune dépense correspondante</string>
     <string name="goal_title">Objectif de ventes mensuel</string>
     <string name="goal_progress">Atteint</string>
     <string name="goal_label">Objectif de ventes mensuel</string>
