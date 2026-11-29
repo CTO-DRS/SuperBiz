@@ -124,14 +124,18 @@ class ScreenshotCaptureTest {
         }.onFailure { log("FAIL darkInvoiceEditor: $it") }
     }
 
-    @Test
-    fun paletteThemes() {
-        for ((pal, mode) in listOf("ocean" to "dark", "emerald" to "light", "rose" to "dark", "amber" to "light", "slate" to "dark", "ocean" to "light")) {
-            runCatching {
-                compose.mainClock.autoAdvance = false
-                compose.setContent { SuperBizTheme(mode, accentPalette = pal) { RolePermissionsScreen(onBack = {}) } }
-                shot("theme-$pal-$mode")
-            }.onFailure { log("FAIL theme $pal $mode: $it") }
-        }
+    private fun themed(pal: String, mode: String) {
+        runCatching {
+            compose.mainClock.autoAdvance = false
+            compose.setContent { SuperBizTheme(mode, accentPalette = pal) { RolePermissionsScreen(onBack = {}) } }
+            shot("theme-$pal-$mode")
+        }.onFailure { log("FAIL theme $pal $mode: $it") }
     }
+
+    @Test fun themeOceanDark() = themed("ocean", "dark")
+    @Test fun themeEmeraldLight() = themed("emerald", "light")
+    @Test fun themeRoseDark() = themed("rose", "dark")
+    @Test fun themeAmberLight() = themed("amber", "light")
+    @Test fun themeSlateDark() = themed("slate", "dark")
+    @Test fun themeOceanLight() = themed("ocean", "light")
 }
