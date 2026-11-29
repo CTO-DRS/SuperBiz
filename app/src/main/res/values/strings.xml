@@ -465,6 +465,8 @@
     <string name="exp_custom">فئة أخرى…</string>
     <string name="exp_add_title">إضافة مصروف</string>
     <string name="exp_empty">لا مصروفات بعد — سجّل أول مصروف</string>
+    <string name="exp_search">بحث في المصروفات (البيان أو الفئة)</string>
+    <string name="exp_search_none">لا مصروفات مطابقة</string>
     <string name="goal_title">هدف مبيعات هذا الشهر</string>
     <string name="goal_progress">تم تحقيق</string>
     <string name="goal_label">هدف المبيعات الشهري</string>

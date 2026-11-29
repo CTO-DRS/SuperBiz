@@ -465,6 +465,8 @@
     <string name="exp_custom">Custom category…</string>
     <string name="exp_add_title">Add expense</string>
     <string name="exp_empty">No expenses yet — record your first one</string>
+    <string name="exp_search">Search expenses (note or category)</string>
+    <string name="exp_search_none">No matching expenses</string>
     <string name="goal_title">Monthly sales goal</string>
     <string name="goal_progress">Achieved</string>
     <string name="goal_label">Monthly sales goal</string>
