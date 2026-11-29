@@ -188,10 +188,10 @@ private fun SearchHitRow(hit: GlobalSearchVM.Hit, onClick: () -> Unit) {
         else -> hit.subtitle
     }
     val (label, tint) = when (hit.kind) {
-        0 -> stringResource(R.string.search_type_product) to Color(0xFF22D3EE)
-        1 -> stringResource(R.string.search_type_party) to Color(0xFFA78BFA)
-        2 -> stringResource(R.string.search_type_invoice) to Color(0xFF34D399)
-        else -> stringResource(R.string.search_type_check) to Color(0xFFFBBF24)
+        0 -> stringResource(R.string.search_type_product) to com.superbiz.app.ui.theme.glassColors().cyan
+        1 -> stringResource(R.string.search_type_party) to com.superbiz.app.ui.theme.glassColors().vio
+        2 -> stringResource(R.string.search_type_invoice) to com.superbiz.app.ui.theme.glassColors().green
+        else -> stringResource(R.string.search_type_check) to com.superbiz.app.ui.theme.glassColors().amber
     }
     GlassCard(corner = 16.dp, modifier = Modifier.clickable { onClick() }) {
         Row(

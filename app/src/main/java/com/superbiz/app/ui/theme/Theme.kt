@@ -90,7 +90,10 @@ internal val LightGlass = GlassColors(
     // (غير مقروء لضعاف البصر)؛ 0xFFB45309 يحقق ≈4.6:1 وفق WCAG AA
     amber = Color(0xFFB45309),
     green = Color(0xFF047857),
-    red = Color(0xFFB91C1C)
+    red = Color(0xFFB91C1C),
+    cyan = Color(0xFF0E7490),
+    pink = Color(0xFFBE185D),
+    blue = Color(0xFF1D4ED8)
 )
 
 /** لوحات ألوان التمييز المتاحة — مفتاح التخزين أولاً. */

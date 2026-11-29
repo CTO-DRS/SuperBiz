@@ -31,6 +31,10 @@ class ThemeContrastTest {
             need("green", g.green, g.bgBase, 3.0)
             need("red", g.red, g.bgBase, 3.0)
             need("amber", g.amber, g.bgBase, 3.0)
+            need("cyan", g.cyan, g.bgBase, 3.0)
+            need("pink", g.pink, g.bgBase, 3.0)
+            need("blue", g.blue, g.bgBase, 3.0)
+            need("vio", g.vio, g.bgBase, 3.0)
         }
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
