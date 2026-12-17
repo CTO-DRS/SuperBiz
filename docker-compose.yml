@@ -1,0 +1,25 @@
+services:
+  superbiz-erp:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: superbiz-universal-erp
+    restart: unless-stopped
+    ports:
+      - "${SUPERBIZ_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      DATABASE_URL: "file:/data/superbiz.db"
+      # يجب تعيين هذين المتغيرين في ملف .env قبل النشر الإنتاجي:
+      SUPERBIZ_SESSION_SECRET: "${SUPERBIZ_SESSION_SECRET:?يرجى تعيين SUPERBIZ_SESSION_SECRET (>= 32 حرفاً)}"
+      SUPERBIZ_OWNER_PASSWORD: "${SUPERBIZ_OWNER_PASSWORD:?يرجى تعيين SUPERBIZ_OWNER_PASSWORD}"
+      # اختياري عند التفعيل خلف HTTPS/Reverse Proxy:
+      SUPERBIZ_SECURE_COOKIE: "${SUPERBIZ_SECURE_COOKIE:-false}"
+    volumes:
+      - superbiz_data:/data
+
+volumes:
+  superbiz_data:
+    driver: local

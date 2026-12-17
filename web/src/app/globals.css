@@ -121,7 +121,7 @@
   }
 }
 
-/* ===== SuperBiz Web Console — Glass Theme (مطابق لهوية التطبيق: نافي #0B1026 · بنفسجي #8B5CF6 · سماوي #22D3EE) ===== */
+/* ===== SuperBiz Universal ERP — Dark Glass Theme (Default) ===== */
 .sb-root {
   --sb-navy: #0B1026;
   --sb-violet: #8B5CF6;
@@ -135,6 +135,65 @@
     var(--sb-navy);
   color: #E7EAF6;
   min-height: 100vh;
+}
+
+/* ===== SuperBiz Universal ERP — Light Theme ===== */
+.sb-root.sb-light {
+  --sb-navy: #F4F7FB;
+  --sb-violet: #6D28D9;
+  --sb-cyan: #0891B2;
+  --sb-green: #059669;
+  --sb-amber: #D97706;
+  --sb-red: #DC2626;
+  background:
+    radial-gradient(1100px 500px at 85% -10%, rgba(109, 40, 217, 0.08), transparent 60%),
+    radial-gradient(900px 420px at 10% 0%, rgba(8, 145, 178, 0.07), transparent 55%),
+    #F4F7FB;
+  color: #0F172A;
+}
+
+.sb-root.sb-light .sb-glass {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.sb-root.sb-light .sb-glass-strong {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+.sb-root.sb-light .text-white,
+.sb-root.sb-light .text-slate-100,
+.sb-root.sb-light .text-slate-200 {
+  color: #0F172A;
+}
+
+.sb-root.sb-light .text-slate-300,
+.sb-root.sb-light .text-slate-400,
+.sb-root.sb-light .text-slate-500 {
+  color: #475569;
+}
+
+.sb-root.sb-light .bg-\[\#0B1026\]\/80,
+.sb-root.sb-light .bg-\[\#0B1026\]\/70,
+.sb-root.sb-light .bg-\[\#0B1026\]\/90,
+.sb-root.sb-light .bg-\[\#0B1026\]\/95 {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.sb-root.sb-light .border-white\/10,
+.sb-root.sb-light .border-white\/15,
+.sb-root.sb-light .border-white\/5 {
+  border-color: rgba(15, 23, 42, 0.10);
+}
+
+.sb-root.sb-light input,
+.sb-root.sb-light select,
+.sb-root.sb-light textarea {
+  color: #0F172A;
+  background-color: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.18);
 }
 
 .sb-glass {
@@ -194,4 +253,36 @@
 @keyframes sbFade {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== الطباعة والتقارير PDF والإيصال الحراري 80mm ===== */
+@media print {
+  .sb-no-print,
+  header,
+  aside,
+  footer,
+  nav {
+    display: none !important;
+  }
+  .sb-root,
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  .sb-glass,
+  .sb-glass-strong {
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    color: #000000 !important;
+  }
+  .sb-thermal-receipt {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+    font-size: 11px !important;
+    color: #000000 !important;
+    background: #FFFFFF !important;
+  }
 }

@@ -36,3 +36,11 @@ web/tsconfig.tsbuildinfo
 web/.next/
 web/*.log
 web/*.db
+web/*.db-journal
+web/*.db-wal
+web/*.db-shm
+web/prisma/*.db
+web/prisma/*.db-journal
+.env
+web/.env
+web/.env.local

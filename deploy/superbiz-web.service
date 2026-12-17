@@ -1,0 +1,24 @@
+[Unit]
+Description=SuperBiz Universal ERP Web Server
+After=network.target
+
+[Service]
+Type=simple
+User=superbiz
+Group=superbiz
+WorkingDirectory=/opt/superbiz/web
+EnvironmentFile=/etc/superbiz/superbiz.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=0.0.0.0
+ExecStartPre=/usr/local/bin/bunx prisma migrate deploy
+ExecStart=/usr/local/bin/bun /opt/superbiz/web/.next/standalone/server.js
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/superbiz /opt/superbiz/web
+
+[Install]
+WantedBy=multi-user.target

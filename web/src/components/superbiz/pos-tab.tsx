@@ -34,6 +34,7 @@ export default function PosTab({ refreshKey, onChanged }: { refreshKey: number; 
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<{ number: string; total: number; qr: string; credit: boolean } | null>(null);
+  const [heldCart, setHeldCart] = useState<CartLine[] | null>(null);
 
   useEffect(() => {
     fetch("/api/products").then((r) => r.json()).then((d) => setProducts(d.products ?? [])).catch(() => {});
@@ -88,6 +89,17 @@ export default function PosTab({ refreshKey, onChanged }: { refreshKey: number; 
     }
     setBusy(true);
     try {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await enqueueOfflineOp("SALE", {
+          partyId: credit ? partyId : null,
+          credit,
+          items: cart.map((l) => ({ productId: l.productId, desc: l.name, qty: l.qty, unitPrice: l.unitPrice })),
+        });
+        toast.success("تم حفظ عملية البيع محلياً (Offline) — ستتم مزامنتها فور عودة الاتصال");
+        setCart([]);
+        onChanged();
+        return;
+      }
       const res = await fetch("/api/invoices", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -110,7 +122,14 @@ export default function PosTab({ refreshKey, onChanged }: { refreshKey: number; 
       setPartyId("");
       onChanged();
     } catch {
-      toast.error("تعذر الاتصال بالخادم");
+      await enqueueOfflineOp("SALE", {
+        partyId: credit ? partyId : null,
+        credit,
+        items: cart.map((l) => ({ productId: l.productId, desc: l.name, qty: l.qty, unitPrice: l.unitPrice })),
+      });
+      toast.warning("انقطع الاتصال — حُفظت الفاتورة في طابور المزامنة المحلي تلقائياً");
+      setCart([]);
+      onChanged();
     } finally {
       setBusy(false);
     }
@@ -175,8 +194,28 @@ export default function PosTab({ refreshKey, onChanged }: { refreshKey: number; 
             السلة ({cart.length})
           </CardTitle>
           {cart.length > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => setCart([])} className="h-7 gap-1 text-xs text-rose-300 hover:bg-rose-500/10 hover:text-rose-200">
-              <Trash2 className="h-3.5 w-3.5" /> تفريغ
+            <div className="flex items-center gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => { setHeldCart(cart); setCart([]); toast.info("تم تعليق السلة مؤقتاً"); }}
+                className="h-7 gap-1 text-xs text-amber-300 hover:bg-amber-500/10"
+              >
+                <PauseCircle className="h-3.5 w-3.5" /> تعليق
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setCart([])} className="h-7 gap-1 text-xs text-rose-300 hover:bg-rose-500/10 hover:text-rose-200">
+                <Trash2 className="h-3.5 w-3.5" /> تفريغ
+              </Button>
+            </div>
+          )}
+          {cart.length === 0 && heldCart && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => { setCart(heldCart); setHeldCart(null); toast.success("تمت استعادة السلة المعلّقة"); }}
+              className="h-7 gap-1 text-xs text-cyan-300 hover:bg-cyan-500/10"
+            >
+              <PlayCircle className="h-3.5 w-3.5" /> استئناف ({heldCart.length})
             </Button>
           )}
         </CardHeader>
@@ -259,7 +298,7 @@ export default function PosTab({ refreshKey, onChanged }: { refreshKey: number; 
 
       {/* إيصال النجاح */}
       <Dialog open={!!receipt} onOpenChange={(o) => !o && setReceipt(null)}>
-        <DialogContent className="sb-glass-strong border-white/10 sm:max-w-sm">
+        <DialogContent className="sb-glass-strong sb-thermal-receipt border-white/10 sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 sb-green-text" />
@@ -279,9 +318,14 @@ export default function PosTab({ refreshKey, onChanged }: { refreshKey: number; 
             <p className="text-center text-[11px] leading-relaxed text-slate-400">
               QR ضريبي مرحلة-1 (TLV Base64) مطابق لمحرك <span className="sb-num">ZatcaQr.kt</span> — الوسوم 1..5
             </p>
+            <Button size="sm" variant="outline" onClick={() => window.print()} className="sb-no-print mt-1 border-white/15 bg-white/5">
+              <Printer className="ml-1.5 h-3.5 w-3.5" /> طباعة إيصال حراري 80mm
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
+import { Printer, PauseCircle, PlayCircle } from "lucide-react";
+import { enqueueOfflineOp } from "@/lib/offline-queue";

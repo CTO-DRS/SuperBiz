@@ -1,0 +1,22 @@
+{
+  "name": "SuperBiz Universal ERP",
+  "short_name": "SuperBiz ERP",
+  "description": "منظومة المحاسبة وتخطيط موارد المنشآت الشاملة — تعمل عبر الويب وسطح المكتب والجوال دون اتصال أولاً",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B1026",
+  "theme_color": "#0B1026",
+  "dir": "rtl",
+  "lang": "ar",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
