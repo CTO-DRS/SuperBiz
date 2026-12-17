@@ -2,22 +2,30 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ensureSeed } from "@/lib/seed";
 import { sarToQirsh } from "@/lib/money";
-import { parseJsonWith, productCreateSchema, productPatchSchema } from "@/lib/schemas"; // [W1.7/#41]
-import { requireSession } from "@/lib/authGate"; // [W1.5/#39] القفل الثاني — يفرضه فاحص check_auth_gate
+import { parseJsonWith, productCreateSchema, productPatchSchema } from "@/lib/schemas";
+import { requireSession } from "@/lib/authGate";
+import { authorize } from "@/lib/erp/rbac";
+import { recordAudit } from "@/lib/erp/audit";
+import { getDefaultWarehouseId } from "@/lib/erp/inventory";
 
 export const dynamic = "force-dynamic";
 
-/** المنتجات — قائمة مع فلترة اختيارية (بحث/أرشيف) */
 export async function GET(req: NextRequest) {
-  await ensureSeed();
+  const auth = await authorize(req, "inventory:read");
+  if (!auth.ok) return auth.response;
+  const { companyId } = auth.ctx;
+  await ensureSeed(companyId);
+
   const q = req.nextUrl.searchParams.get("q")?.trim() ?? "";
   const archived = req.nextUrl.searchParams.get("archived") === "1";
 
   const rows = await db.product.findMany({
     where: {
+      companyId,
       archived,
       ...(q ? { OR: [{ name: { contains: q } }, { sku: { contains: q } }, { barcode: { contains: q } }] } : {}),
     },
+    include: { warehouseStocks: { include: { warehouse: { select: { id: true, code: true, name: true } } } } },
     orderBy: { createdAt: "asc" },
   });
 
@@ -25,12 +33,17 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ products: rows, stockValue, stockValueNum: stockValue / 100 });
 }
 
-/** إضافة منتج — العقد: الأسعار تُستقبل ريالاً وتُخزَّن قروشاً (sarToQirsh) */
 export async function POST(req: NextRequest) {
-  const gate = await requireSession(req); // [W1.5/#39] بلا جلسة مالك = 401
+  const gate = await requireSession(req);
   if (gate) return gate;
+
+  const auth = await authorize(req, "inventory:write");
+  if (!auth.ok) return auth.response;
+  const ctx = auth.ctx;
+  await ensureSeed(ctx.companyId);
+
   const raw = await req.json().catch(() => null);
-  const parsed = parseJsonWith(productCreateSchema, raw); // [W1.7/#41]
+  const parsed = parseJsonWith(productCreateSchema, raw);
   if (!parsed.ok) return parsed.res;
   const b = parsed.data;
 
@@ -40,30 +53,100 @@ export async function POST(req: NextRequest) {
   const exists = await db.product.findUnique({ where: { sku } });
   if (exists) return NextResponse.json({ error: `رمز SKU مستخدم مسبقًا: ${sku}` }, { status: 409 });
 
-  const product = await db.product.create({
-    data: {
-      name,
-      sku,
-      barcode: b.barcode ? String(b.barcode).trim() : null,
-      unit: (b.unit ?? "حبة").trim().slice(0, 20) || "حبة",
-      category: (b.category ?? "عام").trim().slice(0, 40) || "عام",
-      costPrice: sarToQirsh(b.costPrice ?? 0),
-      salePrice: sarToQirsh(b.salePrice ?? 0),
-      stockQty: b.stockQty ?? 0,
-      reorderLevel: b.reorderLevel ?? 5,
-    },
+  const costPrice = sarToQirsh(b.costPrice ?? 0);
+  const salePrice = sarToQirsh(b.salePrice ?? 0);
+  const stockQty = b.stockQty ?? 0;
+
+  const product = await db.$transaction(async (tx) => {
+    const created = await tx.product.create({
+      data: {
+        companyId: ctx.companyId,
+        name,
+        sku,
+        barcode: b.barcode ? String(b.barcode).trim() : null,
+        unit: (b.unit ?? "حبة").trim().slice(0, 20) || "حبة",
+        category: (b.category ?? "عام").trim().slice(0, 40) || "عام",
+        costPrice,
+        salePrice,
+        stockQty,
+        reorderLevel: b.reorderLevel ?? 5,
+        hasVariants: b.hasVariants ?? false,
+        isComposite: b.isComposite ?? false,
+        trackLot: b.trackLot ?? false,
+        trackSerial: b.trackSerial ?? false,
+        uomConversionsJson: b.uomConversionsJson ?? null,
+        variantsJson: b.variantsJson ?? null,
+        bomItemsJson: b.bomItemsJson ?? null,
+      },
+    });
+
+    const whId = b.warehouseId ?? ctx.warehouseId ?? (await getDefaultWarehouseId(tx, ctx.companyId));
+    await tx.warehouseStock.upsert({
+      where: { warehouseId_productId: { warehouseId: whId, productId: created.id } },
+      create: { companyId: ctx.companyId, warehouseId: whId, productId: created.id, qty: stockQty },
+      update: { qty: stockQty },
+    });
+    if (stockQty > 0) {
+      await tx.stockLot.create({
+        data: {
+          companyId: ctx.companyId,
+          warehouseId: whId,
+          productId: created.id,
+          lotNumber: "INIT",
+          qty: stockQty,
+          remainingQty: stockQty,
+          unitCost: costPrice,
+        },
+      });
+      await tx.stockMovement.create({
+        data: {
+          companyId: ctx.companyId,
+          warehouseId: whId,
+          productId: created.id,
+          type: "IN",
+          qty: stockQty,
+          unitCost: costPrice,
+          totalCost: Math.round(stockQty * costPrice),
+          refType: "OPENING_STOCK",
+          refId: created.id,
+          note: "رصيد افتتاحي عند إنشاء الصنف",
+          createdBy: ctx.actor,
+        },
+      });
+    }
+
+    await recordAudit(tx, {
+      companyId: ctx.companyId,
+      userId: ctx.userId,
+      actor: ctx.actor,
+      actorRole: ctx.role,
+      action: "CREATE_PRODUCT",
+      entityType: "Product",
+      entityId: created.id,
+      after: { sku, name, costPrice, salePrice, stockQty },
+      ip: ctx.ip,
+    });
+    return created;
   });
+
   return NextResponse.json({ product }, { status: 201 });
 }
 
-/** تعديل/أرشفة منتج */
 export async function PATCH(req: NextRequest) {
-  const gate = await requireSession(req); // [W1.5/#39] بلا جلسة مالك = 401
+  const gate = await requireSession(req);
   if (gate) return gate;
+
+  const auth = await authorize(req, "inventory:write");
+  if (!auth.ok) return auth.response;
+  const ctx = auth.ctx;
+
   const raw = await req.json().catch(() => null);
-  const parsed = parseJsonWith(productPatchSchema, raw); // [W1.7/#41]
+  const parsed = parseJsonWith(productPatchSchema, raw);
   if (!parsed.ok) return parsed.res;
   const b = parsed.data;
+
+  const existing = await db.product.findFirst({ where: { id: b.id, companyId: ctx.companyId } });
+  if (!existing) return NextResponse.json({ error: "المنتج غير موجود" }, { status: 404 });
 
   const data: Record<string, unknown> = {};
   if (b.name !== undefined) data.name = b.name.trim().slice(0, 120);
@@ -73,13 +156,32 @@ export async function PATCH(req: NextRequest) {
   if (b.salePrice !== undefined) data.salePrice = sarToQirsh(b.salePrice);
   if (b.reorderLevel !== undefined) data.reorderLevel = b.reorderLevel;
   if (b.archived !== undefined) data.archived = b.archived;
-  // تعديل الجرد يدويًا (تسوية بالجرد — المسار A3 مستقبلًا على مستوى الفرع)
   if (b.stockQty !== undefined) data.stockQty = b.stockQty;
 
-  try {
-    const product = await db.product.update({ where: { id: b.id }, data });
-    return NextResponse.json({ product });
-  } catch {
-    return NextResponse.json({ error: "المنتج غير موجود" }, { status: 404 });
-  }
+  const product = await db.$transaction(async (tx) => {
+    const updated = await tx.product.update({ where: { id: existing.id }, data });
+    if (b.stockQty !== undefined && b.stockQty !== existing.stockQty) {
+      const whId = ctx.warehouseId ?? (await getDefaultWarehouseId(tx, ctx.companyId));
+      await tx.warehouseStock.upsert({
+        where: { warehouseId_productId: { warehouseId: whId, productId: existing.id } },
+        create: { companyId: ctx.companyId, warehouseId: whId, productId: existing.id, qty: b.stockQty },
+        update: { qty: b.stockQty },
+      });
+    }
+    await recordAudit(tx, {
+      companyId: ctx.companyId,
+      userId: ctx.userId,
+      actor: ctx.actor,
+      actorRole: ctx.role,
+      action: "UPDATE_PRODUCT",
+      entityType: "Product",
+      entityId: existing.id,
+      before: { name: existing.name, stockQty: existing.stockQty, salePrice: existing.salePrice },
+      after: data,
+      ip: ctx.ip,
+    });
+    return updated;
+  });
+
+  return NextResponse.json({ product });
 }

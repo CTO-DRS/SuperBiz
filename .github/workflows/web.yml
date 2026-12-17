@@ -37,6 +37,11 @@ jobs:
         env:
           DATABASE_URL: 'file:./ci.db'
 
+      - name: Verify SQL migrations (prisma migrate deploy)
+        run: bunx prisma migrate deploy
+        env:
+          DATABASE_URL: 'file:./ci.db'
+
       - name: Lint (zero warnings)
         run: bun run lint
 
@@ -56,3 +61,5 @@ jobs:
         run: bun run build
         env:
           DATABASE_URL: 'file:./ci.db'
+          NEXT_TELEMETRY_DISABLED: '1'
+          CI: 'true'

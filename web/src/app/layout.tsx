@@ -9,19 +9,29 @@ const cairo = Cairo({
 });
 
 export const metadata: Metadata = {
-  title: "SuperBiz — بوابة الويب",
+  title: "SuperBiz Universal ERP — منظومة المحاسبة وإدارة الأعمال",
   description:
-    "بوابة الويب الرسمية لمشروع SuperBiz: لوحة قيادة حية، نقطة بيع، فواتير بQR ضريبي، مخزون، ذمم، تقارير، وخارطة الطريق الذكية المتكاملة.",
-  keywords: ["SuperBiz", "نقطة البيع", "فواتير", "ZATCA", "مخزون", "إدارة أعمال"],
+    "منظومة SuperBiz Universal ERP: محاسبة القيد المزدوج والقوائم المالية السبع، نقطة البيع والورديات، المخزون متعدد المستودعات (FIFO/المتوسط المرجح)، الخزينة والبنوك، الرواتب والأصول، الفوترة الإلكترونية ZATCA، وتعدد الشركات والصلاحيات.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "SuperBiz ERP",
+  },
+  keywords: ["SuperBiz", "ERP", "محاسبة", "نقطة البيع", "ZATCA", "مخزون", "قوائم مالية"],
   openGraph: {
-    title: "SuperBiz — بوابة الويب",
-    description: "منظومة إدارة الأعمال المتكاملة — نسخة الويب للمعاينة الحية",
+    title: "SuperBiz Universal ERP",
+    description: "منظومة المحاسبة وتخطيط موارد المنشآت الشاملة — تعمل عبر جميع المنصات",
     type: "website",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0B1026",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0B1026" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F7FB" },
+  ],
   width: "device-width",
   initialScale: 1,
 };

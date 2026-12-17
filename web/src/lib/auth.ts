@@ -1,33 +1,40 @@
 /**
- * W1.5 (Issue #39) — نواة المصادقة النقية: جلسة مالك موقعة HMAC-SHA256 +
- * بيانات اعتماد PBKDF2 + سياسة تصنيف المسارات + حد معدل منزلق.
- *
- * قيود صارمة (غير قابلة للتفاوض):
- * - WebCrypto صرفة (globalThis.crypto) — آمنة للـedge حيث يعمل proxy،
- *   وبلا أي استيراد من node:crypto أو عقد شبكي (G1).
- * - مقفول افتراضيًا (G5): كل مسار /api ممنوع إلا ما سُمح صراحة في هذه الوحدة.
- * - لا أسرار في الكود: السر من البيئة، والتحقق صامت الفشل (null/false) لا يرمي.
+ * نواة المصادقة النقية — WebCrypto صرفة (آمنة للـedge/proxy بلا node:crypto).
+ * تدعم جلسة المالك التقليدية (sub="owner") وجلسات المستخدمين متعددة الأدوار RBAC (sub="user:<id>").
+ * مقفول افتراضيًا (G5): كل مسار /api محمي بالجلسة إلا /api/auth/* و /api/roadmap.
  */
 
-// ─── الثوابت ────────────────────────────────────────────────────────────────
-
-/** اسم كوكة الجلسة — عقد مشترك بين proxy وroutes وصفحة الدخول والاختبارات. */
 export const SESSION_COOKIE = "sb_session";
-
-/** عمر الجلسة: 12 ساعة — بعدها إعادة دخول إلزامية. */
+export const COMPANY_COOKIE = "sb_company";
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-
-/** دورات PBKDF2 — توازن مقبول لدخول مالك واحد (OWASP 2023: ≥600k لSHA-512، 210k لSHA-256). */
 export const PBKDF2_ITERATIONS = 210_000;
 
+export const ERP_ROLES = [
+  "ADMIN",
+  "CFO",
+  "ACCOUNTANT",
+  "CASHIER",
+  "WAREHOUSE",
+  "SALES",
+  "PURCHASING",
+  "AUDITOR",
+  "LIMITED",
+] as const;
+
+export type ErpRole = (typeof ERP_ROLES)[number];
+
 export type SessionPayload = {
-  sub: "owner";
+  sub: string; // "owner" أو "user:<id>"
   iat: number;
   exp: number;
   jti: string;
+  role?: ErpRole;
+  uid?: string;
+  cid?: string;
+  bid?: string | null;
+  wid?: string | null;
+  uname?: string;
 };
-
-// ─── أدوات ترميز صرفة ───────────────────────────────────────────────────────
 
 const enc = new TextEncoder();
 
@@ -57,7 +64,6 @@ function b64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-/** مقارنة زمن-ثابت لسلسلتين — لا تسريب توقيت على البايتات. */
 export function timingSafeEqualStr(a: string, b: string): boolean {
   const ab = enc.encode(a);
   const bb = enc.encode(b);
@@ -67,16 +73,12 @@ export function timingSafeEqualStr(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// ─── بيانات الاعتماد — PBKDF2-SHA256 ────────────────────────────────────────
-
-/** ينتج `pbkdf2$sha256$<iter>$<saltB64>$<hashB64>` بملح عشوائي 16 بايت. */
 export async function hashPassword(password: string, iterations = PBKDF2_ITERATIONS): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await pbkdf2(password, salt, iterations);
   return `pbkdf2$sha256$${iterations}$${bytesToB64(salt)}$${bytesToB64(hash)}`;
 }
 
-/** تحقق صامت: أي صيغة تالفة/كلمة خاطئة = false بلا رمي. */
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   try {
     const parts = stored.split("$");
@@ -105,9 +107,17 @@ async function pbkdf2(password: string, salt: Uint8Array, iterations: number): P
   return new Uint8Array(bits);
 }
 
-// ─── الجلسة — توقيع HMAC-SHA256 مضغوط ───────────────────────────────────────
-
-export type SignOptions = { nowMs?: number; ttlMs?: number };
+export type SignOptions = {
+  nowMs?: number;
+  ttlMs?: number;
+  sub?: string;
+  role?: ErpRole;
+  uid?: string;
+  cid?: string;
+  bid?: string | null;
+  wid?: string | null;
+  uname?: string;
+};
 
 export async function signSession(
   secret: string,
@@ -116,17 +126,26 @@ export async function signSession(
   const nowMs = opts.nowMs ?? Date.now();
   const ttlMs = opts.ttlMs ?? SESSION_TTL_MS;
   const payload: SessionPayload = {
-    sub: "owner",
+    sub: opts.sub ?? "owner",
     iat: nowMs,
     exp: nowMs + ttlMs,
     jti: crypto.randomUUID(),
+    ...(opts.role ? { role: opts.role } : {}),
+    ...(opts.uid ? { uid: opts.uid } : {}),
+    ...(opts.cid ? { cid: opts.cid } : {}),
+    ...(opts.bid !== undefined ? { bid: opts.bid } : {}),
+    ...(opts.wid !== undefined ? { wid: opts.wid } : {}),
+    ...(opts.uname ? { uname: opts.uname } : {}),
   };
   const body = b64urlEncode(enc.encode(JSON.stringify(payload)));
   const sig = b64urlEncode(await hmac(secret, body));
   return { token: `${body}.${sig}`, payload };
 }
 
-/** تحقق صامت: توقيع + صلاحية + sub=owner — أي خلل = null. */
+function isValidSubject(sub: unknown): sub is string {
+  return typeof sub === "string" && (sub === "owner" || (sub.startsWith("user:") && sub.length > 5));
+}
+
 export async function verifySession(
   token: string,
   secret: string,
@@ -144,9 +163,10 @@ export async function verifySession(
     for (let i = 0; i < expected.length; i++) diff |= expected[i] ^ given[i];
     if (diff !== 0) return null;
     const payload = JSON.parse(new TextDecoder().decode(b64urlDecode(body))) as SessionPayload;
-    if (payload.sub !== "owner") return null;
+    if (!isValidSubject(payload.sub)) return null;
     if (typeof payload.exp !== "number" || payload.exp <= nowMs) return null;
     if (typeof payload.iat !== "number" || typeof payload.jti !== "string") return null;
+    if (payload.role && !ERP_ROLES.includes(payload.role)) return null;
     return payload;
   } catch {
     return null;
@@ -160,26 +180,8 @@ async function hmac(secret: string, data: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(data)));
 }
 
-// ─── سياسة تصنيف المسارات (مصدر الحقيقة الوحيد — proxy وchecker وtests) ─────
-
-/** طرق الكتابة الممنوعة بلا جلسة — POST/PUT/PATCH/DELETE حصراً. */
 export function isWriteMethod(method: string): boolean {
   return method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE";
-}
-
-/** قراءات البيانات المالية — تُحمى بالجلسة نفسها (proxy). */
-const FINANCIAL_READS = [
-  "/api/dashboard",
-  "/api/invoices",
-  "/api/parties",
-  "/api/payments",
-  "/api/products",
-  "/api/expenses",
-  "/api/reports",
-];
-
-export function isFinancialRead(pathname: string): boolean {
-  return FINANCIAL_READS.includes(pathname);
 }
 
 /** القراءة العامة الوحيدة المسموحة — بيانات خارطة الطريق (لا شيء مالي). */
@@ -187,16 +189,21 @@ export function isPublicRead(pathname: string): boolean {
   return pathname === "/api/roadmap";
 }
 
-/** نطاق المصادقة — الباب الوحيد لإصدار/فحص/إنهاء الجلسة (معفى من الجلسة نفسها). */
+/** نطاق المصادقة — الباب الوحيد لإصدار/فحص/إنهاء الجلسة. */
 export function isAuthNamespace(pathname: string): boolean {
   return pathname === "/api/auth" || pathname.startsWith("/api/auth/");
 }
 
 /**
- * فحص CSRF بـOrigin: true المضيف مسموح، false مضيف آخر، null بلا ترويسة
- * (عميل غير متصفح مثل curl — لا يُحجب هنا، الحماية تبقى بالجلسة + SameSite=Strict).
- * المضيفون المسموحون: نص واحد أو قائمة (النشر خلف نطاق/نطاق معاينة).
+ * قراءات البيانات المالية والتشغيلية — مقفولة افتراضيًا لكل مسار تحت /api/
+ * عدا /api/roadmap العامة ونطاق /api/auth/*.
  */
+export function isFinancialRead(pathname: string): boolean {
+  if (!pathname.startsWith("/api/")) return false;
+  if (isPublicRead(pathname) || isAuthNamespace(pathname)) return false;
+  return true;
+}
+
 export function assertSameOrigin(
   origin: string | null | undefined,
   allowedHosts: string | string[],
@@ -209,8 +216,6 @@ export function assertSameOrigin(
     return false;
   }
 }
-
-// ─── حد المعدل — نافذة منزلقة في الذاكرة (بوابة مالك واحدة — وثيقة ADR-004) ──
 
 export type RateLimitOptions = { windowMs: number; max: number };
 export type RateLimitResult = { ok: boolean; remaining: number; retryAfterSec: number };

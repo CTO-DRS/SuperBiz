@@ -1,6 +1,8 @@
-// SuperBiz Web Console — Prisma schema
-// عقد SuperBiz الموروث: المال Long قروش (Int هنا — نطاق العرض التجريبي)،
-// صفر Double في المسارات المالية (qty فقط Float تشغيليًا)، قيد مزدوج متوازن إلزاميًا.
+// SuperBiz Universal ERP — Prisma Schema
+// العقود الموروثة والمحفوظة:
+// - المال أعداد صحيحة بالقروش (Int / minor units) — صفر Double في أي مسار مالي.
+// - القيد المزدوج متوازن حتميًا (sum(debit) === sum(credit)) وغير قابل للتعديل بعد الترحيل.
+// - عزل تام بين الشركات (companyId) مع قيمة افتراضية متوافقة خلفيًا ("default-company").
 
 generator client {
   provider = "prisma-client-js"
@@ -11,120 +13,796 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// المنتجات — المخزون
-model Product {
-  id           String        @id @default(cuid())
-  name         String
-  sku          String        @unique
-  barcode      String?       @unique
-  unit         String        @default("حبة")
-  costPrice    Int           @default(0) // قروش
-  salePrice    Int           @default(0) // قروش
-  stockQty     Float         @default(0) // تشغيلي فقط — ليس مبلغًا ماليًا
-  reorderLevel Float         @default(5)
-  category     String        @default("عام")
-  archived     Boolean       @default(false)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  invoiceItems InvoiceItem[]
+// ============================================================================
+// 1. MULTI-COMPANY, BRANCHES, WAREHOUSES & CURRENCIES
+// ============================================================================
+
+model Company {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  name            String
+  nameEn          String?
+  taxNumber       String?
+  crNumber        String?
+  street          String?
+  buildingNo      String?
+  district        String?
+  city            String?
+  postalCode      String?
+  countryCode     String   @default("SA")
+  baseCurrency    String   @default("SAR")
+  inventoryMethod String   @default("WEIGHTED_AVERAGE") // WEIGHTED_AVERAGE | FIFO
+  policyLocked    Boolean  @default(false)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  branches     Branch[]
+  warehouses   Warehouse[]
+  accounts     Account[]
+  costCenters  CostCenter[]
+  periods      FiscalPeriod[]
+  users        UserCompanyAccess[]
+  treasuries   TreasuryAccount[]
+  zatcaConfig  ZatcaConfig?
 }
 
-// الأطراف — عملاء/موردون
-model Party {
+model Branch {
   id        String   @id @default(cuid())
+  companyId String   @default("default-company")
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  code      String
   name      String
+  address   String?
   phone     String?
-  type      Int      @default(0) // 0 عميل / 1 مورد / 2 كلاهما
-  taxNumber String?
-  archived  Boolean  @default(false)
+  isDefault Boolean  @default(false)
+  active    Boolean  @default(true)
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  invoices  Invoice[]
-  payments  Payment[]
+
+  warehouses Warehouse[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
 }
 
-// الفواتير — بيع/مرتجع + هوية ZATCA مرحلة-1
+model Warehouse {
+  id        String   @id @default(cuid())
+  companyId String   @default("default-company")
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id])
+  code      String
+  name      String
+  isDefault Boolean  @default(false)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  stocks    WarehouseStock[]
+  lots      StockLot[]
+  movements StockMovement[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+}
+
+model Currency {
+  code     String  @id // SAR, USD, EUR, AED, ...
+  name     String
+  nameEn   String
+  symbol   String
+  decimals Int     @default(2)
+  isBase   Boolean @default(false)
+}
+
+model ExchangeRate {
+  id            String   @id @default(cuid())
+  companyId     String   @default("default-company")
+  fromCode      String
+  toCode        String
+  rateMicros    Int // 1_000_000 = 1.000000 (exact integer arithmetic)
+  effectiveDate DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  @@index([companyId, fromCode, toCode])
+}
+
+model IntercompanyTx {
+  id            String   @id @default(cuid())
+  fromCompanyId String
+  toCompanyId   String
+  amount        Int // qirsh
+  currency      String   @default("SAR")
+  memo          String
+  fromJournalId String?
+  toJournalId   String?
+  status        String   @default("POSTED") // POSTED | REVERSED
+  createdBy     String?
+  createdAt     DateTime @default(now())
+}
+
+// ============================================================================
+// 2. USERS, SESSIONS, RBAC, AUDIT TRAIL & IDEMPOTENCY
+// ============================================================================
+
+model User {
+  id              String    @id @default(cuid())
+  username        String    @unique
+  email           String?   @unique
+  fullName        String
+  passwordHash    String // pbkdf2$sha256$<iter>$<salt>$<hash>
+  role            String    @default("LIMITED") // ADMIN | CFO | ACCOUNTANT | CASHIER | WAREHOUSE | SALES | PURCHASING | AUDITOR | LIMITED
+  companyId       String    @default("default-company")
+  branchId        String?
+  warehouseId     String?
+  permissionsJson String? // optional JSON string[] explicit overrides
+  active          Boolean   @default(true)
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  companyAccess UserCompanyAccess[]
+  sessions      UserSession[]
+}
+
+model UserCompanyAccess {
+  id          String  @id @default(cuid())
+  userId      String
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId   String
+  company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branchId    String?
+  warehouseId String?
+  role        String // role inside this company
+
+  @@unique([userId, companyId])
+  @@index([companyId])
+}
+
+model UserSession {
+  id        String    @id // jti UUID
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  actor     String    @default("owner")
+  role      String    @default("ADMIN")
+  companyId String    @default("default-company")
+  branchId  String?
+  ip        String?
+  userAgent String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([companyId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  companyId  String   @default("default-company")
+  userId     String?
+  actor      String
+  actorRole  String
+  action     String // LOGIN | LOGOUT | CREATE | UPDATE | POST | REVERSE | VOID | CLOSE_PERIOD | BACKUP | RESTORE | SYNC | ...
+  entityType String
+  entityId   String?
+  beforeJson String?
+  afterJson  String?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model IdempotencyRecord {
+  key          String   @id
+  companyId    String   @default("default-company")
+  endpoint     String
+  statusCode   Int
+  responseJson String
+  createdAt    DateTime @default(now())
+
+  @@index([companyId, endpoint])
+}
+
+// ============================================================================
+// 3. ACCOUNTING CORE — CHART OF ACCOUNTS, FISCAL PERIODS, COST CENTERS, JOURNAL
+// ============================================================================
+
+model Account {
+  id             String   @id @default(cuid())
+  companyId      String   @default("default-company")
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  code           String
+  name           String
+  nameEn         String?
+  type           String // ASSET | LIABILITY | EQUITY | REVENUE | EXPENSE
+  normalBalance  String // DEBIT | CREDIT
+  parentCode     String?
+  isSystem       Boolean  @default(false)
+  isControl      Boolean  @default(false)
+  active         Boolean  @default(true)
+  openingBalance Int      @default(0) // qirsh (signed by normalBalance)
+  createdAt      DateTime @default(now())
+
+  @@unique([companyId, code])
+  @@index([companyId, type])
+}
+
+model CostCenter {
+  id        String   @id @default(cuid())
+  companyId String   @default("default-company")
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  code      String
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([companyId, code])
+  @@index([companyId])
+}
+
+model FiscalPeriod {
+  id               String    @id @default(cuid())
+  companyId        String    @default("default-company")
+  company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name             String
+  startDate        DateTime
+  endDate          DateTime
+  status           String    @default("OPEN") // OPEN | CLOSED
+  closedAt         DateTime?
+  closedBy         String?
+  closingJournalId String?
+  createdAt        DateTime  @default(now())
+
+  @@unique([companyId, name])
+  @@index([companyId, startDate, endDate])
+}
+
+// القيد المزدوج — دفتر اليومية (غير قابل للتعديل بعد الترحيل)
+model JournalEntry {
+  id           String        @id @default(cuid())
+  companyId    String        @default("default-company")
+  branchId     String?
+  periodId     String?
+  entryNo      String?
+  date         DateTime      @default(now())
+  memo         String?
+  refType      String? // INVOICE | PAYMENT | EXPENSE | VOID | MANUAL | REVERSAL | OPENING | CLOSING | PURCHASE | INVENTORY | TREASURY | PAYROLL | DEPRECIATION | INTERCOMPANY
+  refId        String?
+  status       String        @default("POSTED") // POSTED | REVERSED
+  reversesId   String?
+  reversedById String?
+  currency     String        @default("SAR")
+  fxRateMicros Int           @default(1000000)
+  createdBy    String?
+  lines        JournalLine[]
+  createdAt    DateTime      @default(now())
+
+  @@index([companyId, date])
+  @@index([refType, refId])
+}
+
+model JournalLine {
+  id           String       @id @default(cuid())
+  entryId      String
+  entry        JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account      String // كود الحساب (مثلاً 1010 نقدية، 1020 بنك، 1200 ذمم مدينة...)
+  costCenterId String?
+  partyId      String?
+  memo         String?
+  debit        Int          @default(0) // قروش
+  credit       Int          @default(0) // قروش
+
+  @@index([account])
+  @@index([entryId])
+}
+
+// ============================================================================
+// 4. INVENTORY ENGINE — PRODUCTS, MULTI-WAREHOUSE, LOTS, TRANSFERS, STOCKTAKES
+// ============================================================================
+
+model Product {
+  id                 String        @id @default(cuid())
+  companyId          String        @default("default-company")
+  name               String
+  sku                String        @unique
+  barcode            String?       @unique
+  unit               String        @default("حبة")
+  costPrice          Int           @default(0) // قروش (Weighted Avg / latest cost)
+  salePrice          Int           @default(0) // قروش
+  stockQty           Float         @default(0) // إجمالي المخزون عبر المستودعات (متوافق خلفيًا)
+  reorderLevel       Float         @default(5)
+  category           String        @default("عام")
+  hasVariants        Boolean       @default(false)
+  isComposite        Boolean       @default(false)
+  trackLot           Boolean       @default(false)
+  trackSerial        Boolean       @default(false)
+  uomConversionsJson String? // JSON [{unit, factor}]
+  variantsJson       String? // JSON [{name, skuSuffix, priceDelta}]
+  bomItemsJson       String? // JSON [{productId, qty}]
+  archived           Boolean       @default(false)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  invoiceItems    InvoiceItem[]
+  warehouseStocks WarehouseStock[]
+  lots            StockLot[]
+  movements       StockMovement[]
+
+  @@index([companyId, archived])
+}
+
+model WarehouseStock {
+  id          String    @id @default(cuid())
+  companyId   String    @default("default-company")
+  warehouseId String
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qty         Float     @default(0)
+  reservedQty Float     @default(0)
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([warehouseId, productId])
+  @@index([companyId, productId])
+}
+
+model StockLot {
+  id           String    @id @default(cuid())
+  companyId    String    @default("default-company")
+  warehouseId  String
+  warehouse    Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  lotNumber    String
+  serialNumber String?
+  expiryDate   DateTime?
+  qty          Float     @default(0)
+  remainingQty Float     @default(0)
+  unitCost     Int       @default(0) // قروش — لتقييم FIFO الحقيقي
+  receivedAt   DateTime  @default(now())
+
+  @@index([companyId, warehouseId, productId, receivedAt])
+}
+
+model StockMovement {
+  id          String    @id @default(cuid())
+  companyId   String    @default("default-company")
+  warehouseId String
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type        String // IN | OUT | TRANSFER_IN | TRANSFER_OUT | ADJUSTMENT | RETURN_IN | RETURN_OUT
+  qty         Float // موجب للدخول وسالب للخروج
+  unitCost    Int       @default(0) // قروش
+  totalCost   Int       @default(0) // قروش
+  lotNumber   String?
+  refType     String?
+  refId       String?
+  note        String?
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+
+  @@index([companyId, productId, createdAt])
+  @@index([warehouseId, productId])
+}
+
+model StockTransfer {
+  id              String   @id @default(cuid())
+  companyId       String   @default("default-company")
+  transferNo      String   @unique
+  fromWarehouseId String
+  toWarehouseId   String
+  status          String   @default("COMPLETED") // DRAFT | COMPLETED | CANCELLED
+  itemsJson       String // JSON [{productId, qty, unitCost}]
+  note            String?
+  createdBy       String?
+  createdAt       DateTime @default(now())
+
+  @@index([companyId, createdAt])
+}
+
+model StockCount {
+  id             String   @id @default(cuid())
+  companyId      String   @default("default-company")
+  warehouseId    String
+  countNo        String   @unique
+  status         String   @default("POSTED") // DRAFT | POSTED
+  linesJson      String // JSON [{productId, systemQty, countedQty, diffQty, unitCost, diffValue}]
+  totalDiffValue Int      @default(0) // قروش
+  journalEntryId String?
+  note           String?
+  createdBy      String?
+  createdAt      DateTime @default(now())
+
+  @@index([companyId, createdAt])
+}
+
+// ============================================================================
+// 5. PARTIES, SALES, PURCHASING, INVOICES & ZATCA PHASE 1/2
+// ============================================================================
+
+model Party {
+  id             String    @id @default(cuid())
+  companyId      String    @default("default-company")
+  name           String
+  phone          String?
+  email          String?
+  type           Int       @default(0) // 0 عميل / 1 مورد / 2 كلاهما
+  taxNumber      String?
+  crNumber       String?
+  street         String?
+  buildingNo     String?
+  district       String?
+  city           String?
+  postalCode     String?
+  countryCode    String    @default("SA")
+  creditLimit    Int       @default(0) // قروش (0 = بلا حد)
+  openingBalance Int       @default(0) // قروش
+  archived       Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  invoices Invoice[]
+  payments Payment[]
+
+  @@index([companyId, type, archived])
+}
+
+// عروض الأسعار وأوامر البيع وطلبات وأوامر الشراء
+model CommercialDoc {
+  id                 String   @id @default(cuid())
+  companyId          String   @default("default-company")
+  branchId           String?
+  warehouseId        String?
+  docNo              String   @unique
+  kind               String // QUOTATION | SALES_ORDER | PURCHASE_REQUEST | PURCHASE_ORDER
+  partyId            String?
+  date               DateTime @default(now())
+  validUntil         DateTime?
+  subtotal           Int      @default(0)
+  discount           Int      @default(0)
+  taxRate            Int      @default(15)
+  taxAmount          Int      @default(0)
+  total              Int      @default(0)
+  status             String   @default("OPEN") // DRAFT | OPEN | APPROVED | CONVERTED | CANCELLED
+  convertedInvoiceId String?
+  itemsJson          String // JSON [{productId, desc, qty, unitPrice, discount, lineTotal}]
+  note               String?
+  createdBy          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([companyId, kind, status])
+}
+
+// الفواتير — بيع/مرتجع/مشتريات/إشعارات دائنة ومدينة + ZATCA مرحلة 1 و 2
 model Invoice {
-  id        String        @id @default(cuid())
-  number    String        @unique
-  partyId   String?
-  party     Party?        @relation(fields: [partyId], references: [id])
-  type      String        @default("SALE") // SALE | RETURN
-  credit    Boolean       @default(false) // آجل
-  date      DateTime      @default(now())
-  subtotal  Int           @default(0) // قروش (بعد الخصم قبل الضريبة)
-  discount  Int           @default(0) // قروش
-  taxRate   Int           @default(15) // %
-  taxAmount Int           @default(0) // قروش
-  total     Int           @default(0) // قروش
-  paid      Int           @default(0) // قروش
-  costTotal Int           @default(0) // قروش — تكلفة البضاعة COGS
-  status    String        @default("PAID") // PAID | PARTIAL | UNPAID | VOID
-  currency  String        @default("SAR")
-  uuid      String? // هوية ZATCA
-  icv       Int           @default(0) // العداد التزايدي
-  zatcaQr   String? // TLV base64 مرحلة-1
-  items     InvoiceItem[]
-  payments  Payment[]
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  id                String        @id @default(cuid())
+  companyId         String        @default("default-company")
+  branchId          String?
+  warehouseId       String?
+  shiftId           String?
+  number            String        @unique
+  partyId           String?
+  party             Party?        @relation(fields: [partyId], references: [id])
+  type              String        @default("SALE") // SALE | RETURN | PURCHASE | PURCHASE_RETURN | CREDIT_NOTE | DEBIT_NOTE
+  originalInvoiceId String?
+  credit            Boolean       @default(false) // آجل
+  date              DateTime      @default(now())
+  dueDate           DateTime?
+  deliveryDate      DateTime?
+  subtotal          Int           @default(0) // قروش (بعد الخصم قبل الضريبة)
+  discount          Int           @default(0) // قروش
+  landedCost        Int           @default(0) // قروش — مصروفات مرتبطة بالمشتريات
+  taxRate           Int           @default(15) // %
+  taxAmount         Int           @default(0) // قروش
+  total             Int           @default(0) // قروش
+  paid              Int           @default(0) // قروش
+  costTotal         Int           @default(0) // قروش — تكلفة البضاعة COGS
+  status            String        @default("PAID") // PAID | PARTIAL | UNPAID | VOID
+  currency          String        @default("SAR")
+  fxRateMicros      Int           @default(1000000)
+  paymentMeansCode  String        @default("10") // 10 نقد | 30 تحويل | 48 بطاقة | 42 حساب
+  paymentSplitsJson String? // JSON [{method, treasuryId, amount}]
+  // ZATCA Phase 1 & Phase 2 fields
+  uuid              String?
+  icv               Int           @default(0)
+  pih               String? // Previous Invoice Hash (Base64 SHA-256)
+  invoiceHash       String? // Current XML Hash (Base64 SHA-256)
+  invoiceTypeCode   String        @default("388") // 388 Tax | 381 CreditNote | 383 DebitNote
+  invoiceSubtype    String        @default("0200000") // 0100000 Standard | 0200000 Simplified
+  zatcaQr           String? // TLV Base64 (Phase 1 tags 1-5 or Phase 2 tags 1-9)
+  ublXml            String? // UBL 2.1 XML
+  zatcaStatus       String        @default("LOCAL") // LOCAL | SIGNED | QUEUED | REPORTED | CLEARED | REJECTED
+  zatcaResponse     String?
+  note              String?
+  createdBy         String?
+  items             InvoiceItem[]
+  payments          Payment[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([companyId, type, date])
+  @@index([companyId, status])
 }
 
 model InvoiceItem {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id])
+  desc        String
+  qty         Float
+  unitPrice   Int // قروش
+  discount    Int      @default(0) // قروش
+  taxCategory String   @default("S") // S | Z | E | O
+  taxRate     Int      @default(15)
+  lineTotal   Int // قروش
+  lotNumber   String?
+}
+
+// ============================================================================
+// 6. TREASURY (CASHBOXES & BANKS), PAYMENTS, EXPENSES & POS SHIFTS
+// ============================================================================
+
+model TreasuryAccount {
+  id             String   @id @default(cuid())
+  companyId      String   @default("default-company")
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branchId       String?
+  code           String
+  name           String
+  kind           String   @default("CASHBOX") // CASHBOX | BANK
+  accountCode    String   @default("1010") // 1010 cash / 1020 bank / custom COA code
+  bankName       String?
+  iban           String?
+  currency       String   @default("SAR")
+  openingBalance Int      @default(0) // قروش
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  @@unique([companyId, code])
+  @@index([companyId])
+}
+
+model TreasuryVoucher {
+  id               String   @id @default(cuid())
+  companyId        String   @default("default-company")
+  branchId         String?
+  voucherNo        String   @unique
+  kind             String // RECEIPT | PAYMENT | TRANSFER
+  treasuryId       String
+  targetTreasuryId String?
+  partyId          String?
+  counterAccount   String? // COA code
+  amount           Int // قروش
+  date             DateTime @default(now())
+  memo             String?
+  journalEntryId   String?
+  reconciled       Boolean  @default(false)
+  createdBy        String?
+  createdAt        DateTime @default(now())
+
+  @@index([companyId, date])
+}
+
+model BankReconciliation {
+  id               String   @id @default(cuid())
+  companyId        String   @default("default-company")
+  treasuryId       String
+  statementDate    DateTime
+  statementBalance Int // قروش
+  bookBalance      Int // قروش
+  difference       Int // قروش
+  matchedIdsJson   String? // JSON string[] of voucher/payment IDs
+  status           String   @default("RECONCILED") // DRAFT | RECONCILED
+  note             String?
+  createdBy        String?
+  createdAt        DateTime @default(now())
+
+  @@index([companyId, treasuryId])
+}
+
+model PosShift {
+  id           String    @id @default(cuid())
+  companyId    String    @default("default-company")
+  branchId     String?
+  treasuryId   String?
+  userId       String?
+  cashierName  String    @default("أمين الصندوق")
+  openedAt     DateTime  @default(now())
+  closedAt     DateTime?
+  openingCash  Int       @default(0) // قروش
+  expectedCash Int       @default(0) // قروش
+  actualCash   Int? // قروش
+  variance     Int       @default(0) // قروش (actual - expected: +زيادة / -عجز)
+  salesCount   Int       @default(0)
+  salesTotal   Int       @default(0) // قروش
+  status       String    @default("OPEN") // OPEN | CLOSED
+  note         String?
+
+  @@index([companyId, status])
+}
+
+model PosHeldCart {
   id        String   @id @default(cuid())
-  invoiceId String
-  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  productId String?
-  product   Product? @relation(fields: [productId], references: [id])
-  desc      String
-  qty       Float
-  unitPrice Int      // قروش
-  discount  Int      @default(0) // قروش
-  lineTotal Int      // قروش
+  companyId String   @default("default-company")
+  branchId  String?
+  userId    String?
+  label     String
+  partyId   String?
+  itemsJson String // JSON
+  discount  Int      @default(0)
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([companyId, createdAt])
 }
 
 // السدود — قبض/دفع
 model Payment {
-  id        String   @id @default(cuid())
-  partyId   String?
-  party     Party?   @relation(fields: [partyId], references: [id])
-  invoiceId String?
-  invoice   Invoice? @relation(fields: [invoiceId], references: [id])
-  amount    Int // قروش
-  direction String   @default("IN") // IN قبض | OUT دفع
-  method    String   @default("CASH")
-  date      DateTime @default(now())
-  note      String?
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  companyId  String   @default("default-company")
+  branchId   String?
+  treasuryId String?
+  shiftId    String?
+  partyId    String?
+  party      Party?   @relation(fields: [partyId], references: [id])
+  invoiceId  String?
+  invoice    Invoice? @relation(fields: [invoiceId], references: [id])
+  amount     Int // قروش
+  direction  String   @default("IN") // IN قبض | OUT دفع
+  method     String   @default("CASH") // CASH | CARD | TRANSFER | CHEQUE
+  date       DateTime @default(now())
+  note       String?
+  reconciled Boolean  @default(false)
+  createdBy  String?
+  createdAt  DateTime @default(now())
+
+  @@index([companyId, date])
 }
 
 // المصروفات
 model Expense {
-  id        String   @id @default(cuid())
-  title     String
-  category  String   @default("عام")
-  amount    Int // قروش
-  date      DateTime @default(now())
-  note      String?
-  createdAt DateTime @default(now())
+  id           String   @id @default(cuid())
+  companyId    String   @default("default-company")
+  branchId     String?
+  treasuryId   String?
+  costCenterId String?
+  accountCode  String   @default("5020")
+  title        String
+  category     String   @default("عام")
+  amount       Int // قروش
+  date         DateTime @default(now())
+  note         String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+
+  @@index([companyId, date])
 }
 
-// القيد المزدوج — دفتر اليومية
-model JournalEntry {
-  id        String        @id @default(cuid())
-  date      DateTime      @default(now())
-  memo      String?
-  refType   String? // INVOICE | PAYMENT | EXPENSE | VOID
-  refId     String?
-  lines     JournalLine[]
-  createdAt DateTime      @default(now())
+// ============================================================================
+// 7. HR / PAYROLL & FIXED ASSETS / DEPRECIATION
+// ============================================================================
+
+model Employee {
+  id         String   @id @default(cuid())
+  companyId  String   @default("default-company")
+  branchId   String?
+  code       String
+  fullName   String
+  jobTitle   String   @default("موظف")
+  department String   @default("عام")
+  baseSalary Int      @default(0) // قروش
+  allowances Int      @default(0) // قروش
+  deductions Int      @default(0) // قروش
+  bankIban   String?
+  hireDate   DateTime @default(now())
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@unique([companyId, code])
+  @@index([companyId, active])
 }
 
-model JournalLine {
-  id      String       @id @default(cuid())
-  entryId String
-  entry   JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  account String // 1010 نقدية · 1200 ذمم مدينة · 1300 مخزون · 2200 ضريبة مستحقة · 2100 ذمم دائنة · 4000 مبيعات · 5000 تكلفة بضاعة · 5020 مصروفات
-  debit   Int          @default(0) // قروش
-  credit  Int          @default(0) // قروش
+model PayrollRun {
+  id              String   @id @default(cuid())
+  companyId       String   @default("default-company")
+  periodMonth     String // YYYY-MM
+  totalGross      Int      @default(0) // قروش
+  totalDeductions Int      @default(0) // قروش
+  totalNet        Int      @default(0) // قروش
+  status          String   @default("POSTED") // DRAFT | POSTED | PAID
+  journalEntryId  String?
+  linesJson       String // JSON [{employeeId, fullName, baseSalary, allowances, deductions, net}]
+  createdBy       String?
+  createdAt       DateTime @default(now())
+
+  @@unique([companyId, periodMonth])
+}
+
+model FixedAsset {
+  id                      String    @id @default(cuid())
+  companyId               String    @default("default-company")
+  branchId                String?
+  code                    String
+  name                    String
+  category                String    @default("معدات")
+  purchaseDate            DateTime  @default(now())
+  purchaseCost            Int // قروش
+  salvageValue            Int       @default(0) // قروش
+  usefulLifeMonths        Int       @default(60)
+  depreciationMethod      String    @default("STRAIGHT_LINE")
+  accumulatedDepreciation Int       @default(0) // قروش
+  assetAccount            String    @default("1500")
+  accumDepAccount         String    @default("1590")
+  depExpAccount           String    @default("5050")
+  status                  String    @default("ACTIVE") // ACTIVE | FULLY_DEPRECIATED | DISPOSED
+  lastDepreciatedAt       DateTime?
+  createdAt               DateTime  @default(now())
+
+  @@unique([companyId, code])
+  @@index([companyId, status])
+}
+
+// ============================================================================
+// 8. ZATCA CONFIGURATION & SUBMISSION LOG + OFFLINE SYNC LOG
+// ============================================================================
+
+model ZatcaConfig {
+  id              String   @id @default(cuid())
+  companyId       String   @unique
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sellerName      String   @default("متجر سوبر بيز")
+  vatNumber       String   @default("310123456700003")
+  crNumber        String?
+  street          String?
+  buildingNo      String?
+  district        String?
+  city            String?
+  postalCode      String?
+  countryCode     String   @default("SA")
+  env             String   @default("PHASE1") // PHASE1 | SANDBOX | SIMULATION | PRODUCTION
+  privateKeyEnc   String? // AES-256-GCM encrypted PEM
+  publicKeyPem    String?
+  certificatePem  String?
+  csidToken       String?
+  csidSecretEnc   String? // AES-256-GCM encrypted
+  lastIcv         Int      @default(0)
+  lastPih         String? // Base64(SHA256("0")) genesis
+  updatedAt       DateTime @updatedAt
+}
+
+model ZatcaSubmissionLog {
+  id           String   @id @default(cuid())
+  companyId    String   @default("default-company")
+  invoiceId    String
+  env          String
+  operation    String // LOCAL_SIGN | REPORTING | CLEARANCE | COMPLIANCE
+  status       String // SIGNED | REPORTED | CLEARED | REJECTED | ERROR
+  httpStatus   Int?
+  requestHash  String?
+  responseJson String?
+  errorMessage String?
+  createdAt    DateTime @default(now())
+
+  @@index([companyId, invoiceId])
+}
+
+model SyncLog {
+  id           String   @id @default(cuid())
+  companyId    String   @default("default-company")
+  deviceId     String
+  clientOpId   String   @unique
+  opType       String // SALE | EXPENSE | PAYMENT | JOURNAL
+  status       String // APPLIED | DUPLICATE | CONFLICT
+  entityId     String?
+  conflictInfo String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+
+  @@index([companyId, deviceId, createdAt])
 }
